@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX INTRADAY · INSTITUTIONAL ENGINE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   TERMINAL DARK · INSTITUTIONAL PRECISION
+   JetBrains Mono + Syne · Charcoal + Amber
+   ═══════════════════════════════════════════ */
+:root {
+  --bg:    #0e1117;
+  --bg1:   #131720;
+  --bg2:   #181d2a;
+  --bg3:   #1e2436;
+  --bd:    rgba(255,255,255,0.07);
+  --bd2:   rgba(255,255,255,0.12);
+  --ink:   #e8edf5;
+  --text:  #b0bccf;
+  --mute:  #5a6880;
+  --dim:   #3a4558;
+
+  --g:     #00c97a;  /* terminal green */
+  --gl:    rgba(0,201,122,0.08);
+  --gbd:   rgba(0,201,122,0.25);
+  --r:     #ff4560;  /* sell red */
+  --rl:    rgba(255,69,96,0.08);
+  --rbd:   rgba(255,69,96,0.25);
+  --a:     #f5a623;  /* amber */
+  --al:    rgba(245,166,35,0.08);
+  --abd:   rgba(245,166,35,0.25);
+  --b:     #4a9eff;  /* blue */
+  --bl:    rgba(74,158,255,0.08);
+  --bbd:   rgba(74,158,255,0.25);
+  --p:     #a78bfa;  /* purple */
+  --pl:    rgba(167,139,250,0.08);
+  --pbd:   rgba(167,139,250,0.25);
+  --t:     #22d3ee;  /* teal */
+  --tl:    rgba(34,211,238,0.08);
+  --tbd:   rgba(34,211,238,0.25);
+
+  --mono: 'JetBrains Mono', monospace;
+  --head: 'Syne', sans-serif;
+  --r2: 2px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); }
+body { color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 2px; height: 2px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--dim); }
+
+/* ─── TOPBAR ─── */
+.topbar {
+  height: 44px; background: var(--bg1);
+  border-bottom: 1px solid var(--bd);
+  display: flex; align-items: center; padding: 0 14px; gap: 0;
+  flex-shrink: 0; position: relative;
+}
+.tb-logo {
+  font-family: var(--head); font-weight: 800; font-size: 13px;
+  letter-spacing: 0.5px; color: var(--ink);
+  padding-right: 16px; border-right: 1px solid var(--bd);
+  margin-right: 14px; white-space: nowrap;
+  display: flex; align-items: center; gap: 8px;
+}
+.tb-logo .dot { width: 7px; height: 7px; background: var(--g); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(0,201,122,0.4); } 50% { opacity:.7; box-shadow: 0 0 0 4px rgba(0,201,122,0); } }
+.tb-chip {
+  font-size: 8px; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--mute); padding: 0 12px; border-right: 1px solid var(--bd);
+  white-space: nowrap;
+}
+.tb-chip b { color: var(--ink); font-weight: 500; font-size: 11px; letter-spacing: 0; text-transform: none; display: block; margin-top: 1px; }
+.tb-chip.ok b { color: var(--g); }
+.tb-chip.warn b { color: var(--a); }
+.tb-chip.err b { color: var(--r); }
+.tb-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.spill {
+  font-size: 7px; letter-spacing: 2px; text-transform: uppercase;
+  padding: 3px 8px; border: 1px solid var(--bd);
+  color: var(--dim); transition: all .2s;
+}
+.spill.on { color: var(--g); border-color: var(--gbd); }
+.ldot { width: 5px; height: 5px; border-radius: 50%; background: var(--g); animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.15;} }
+
+/* ─── PAIR BAR ─── */
+.pairbar {
+  background: var(--bg1); border-bottom: 1px solid var(--bd);
+  padding: 5px 14px; flex-shrink: 0;
+}
+.pb-row { display: flex; align-items: center; gap: 5px; }
+.pb-row + .pb-row { margin-top: 3px; }
+.pb-cat {
+  font-size: 6px; letter-spacing: 2px; text-transform: uppercase;
+  border: 1px solid var(--bd); padding: 2px 7px; color: var(--mute);
+  min-width: 50px; text-align: center; flex-shrink: 0;
+}
+.pb-cat.maj { color: var(--g); border-color: var(--gbd); }
+.pb-cat.min { color: var(--a); border-color: var(--abd); }
+.pw { display: flex; gap: 2px; flex-wrap: wrap; }
+.pill {
+  font-size: 8px; padding: 3px 8px;
+  border: 1px solid var(--bd); background: transparent;
+  color: var(--mute); cursor: pointer; transition: all .12s;
+}
+.pill:hover { color: var(--ink); border-color: var(--bd2); }
+.pill.active { color: var(--g); border-color: var(--gbd); background: var(--gl); font-weight: 500; }
+.pill.mp { border-style: dashed; }
+.pill.mp.active { color: var(--a); border-color: var(--abd); background: var(--al); }
+
+/* ─── SHELL ─── */
+.shell {
+  display: grid;
+  grid-template-columns: 268px 1fr 288px;
+  height: calc(100vh - 44px - 58px);
+  overflow: hidden;
+}
+
+/* ─── RAILS ─── */
+.rail {
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
+  background: var(--bg1);
+}
+.rail.L { border-right: 1px solid var(--bd); }
+.rail.R { border-left: 1px solid var(--bd); }
+.rsec { padding: 11px 12px; border-bottom: 1px solid var(--bd); }
+.rsec:last-child { flex: 1; }
+.rtitle {
+  font-size: 6px; letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--mute); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.rtitle::before { content: ''; width: 2px; height: 8px; background: var(--g); flex-shrink: 0; }
+
+/* price hero */
+.ph { text-align: center; padding: 4px 0 10px; }
+.ph-sym { font-family: var(--head); font-size: 9px; letter-spacing: 4px; color: var(--mute); margin-bottom: 4px; }
+.ph-price { font-family: var(--head); font-size: 36px; font-weight: 700; color: var(--ink); line-height: 1; }
+.ph-sub { font-size: 8px; color: var(--mute); margin-top: 4px; }
+
+/* fields */
+.field { margin-bottom: 7px; }
+.flbl { font-size: 6px; letter-spacing: 2px; text-transform: uppercase; color: var(--mute); margin-bottom: 3px; }
+.frow { display: flex; }
+.finp {
+  flex: 1; font-family: var(--mono); font-size: 11px;
+  padding: 5px 8px; border: 1px solid var(--bd); border-right: none;
+  background: var(--bg2); color: var(--ink); outline: none;
+  transition: border-color .15s;
+}
+.finp:focus { border-color: var(--bd2); background: var(--bg3); }
+.finp::placeholder { color: var(--dim); }
+.fsuf {
+  font-size: 7px; letter-spacing: 1px; padding: 5px 8px;
+  background: var(--bg3); border: 1px solid var(--bd);
+  color: var(--mute); display: flex; align-items: center; flex-shrink: 0;
+}
+
+/* sliders */
+.slf { margin-bottom: 9px; }
+.slh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.sll { font-size: 7px; letter-spacing: 1px; text-transform: uppercase; color: var(--mute); }
+.slv { font-size: 13px; font-weight: 500; color: var(--ink); }
+input[type=range] {
+  width: 100%; -webkit-appearance: none; height: 1px;
+  background: var(--bd2); outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 9px; height: 9px;
+  background: var(--g); cursor: pointer; border-radius: 0;
+}
+.mom-range { background: linear-gradient(to right, var(--r) 0%, var(--dim) 50%, var(--g) 100%) !important; height: 2px !important; }
+.mom-range::-webkit-slider-thumb { background: var(--ink) !important; }
+
+/* buttons */
+.btn {
+  font-family: var(--mono); font-size: 8px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 7px 12px; border: 1px solid;
+  cursor: pointer; background: transparent; transition: all .15s;
+}
+.btn-g { color: var(--g); border-color: var(--gbd); }
+.btn-g:hover { background: var(--gl); }
+.btn-ink { color: var(--bg); background: var(--g); border-color: var(--g); }
+.btn-ink:hover { background: #00b06a; }
+.btn-dim { color: var(--mute); border-color: var(--bd); }
+.btn-dim:hover { color: var(--ink); border-color: var(--bd2); }
+.btn:disabled { opacity: .25; cursor: not-allowed; }
+.brow { display: flex; gap: 4px; margin-top: 6px; }
+.bfull { width: 100%; display: block; text-align: center; margin-top: 8px; }
+
+/* stat chips / status */
+.ds-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 6px; }
+.dschip {
+  font-size: 7px; letter-spacing: 1px; text-transform: uppercase;
+  padding: 3px 7px; border: 1px solid var(--bd); color: var(--dim);
+  transition: all .3s;
+}
+.dschip.ok  { color: var(--g); border-color: var(--gbd); }
+.dschip.warn{ color: var(--a); border-color: var(--abd); }
+.dschip.err { color: var(--r); border-color: var(--rbd); }
+
+/* ─── CENTER ─── */
+.center {
+  display: flex; flex-direction: column;
+  background: var(--bg); overflow: hidden;
+}
+.prog-wrap { height: 2px; background: var(--bd); flex-shrink: 0; overflow: hidden; }
+.prog-fill { height: 100%; background: var(--g); width: 0; transition: width .04s; }
+.prog-lbl {
+  padding: 4px 14px; font-size: 7px; letter-spacing: 1px; color: var(--mute);
+  border-bottom: 1px solid var(--bd); flex-shrink: 0;
+  background: var(--bg1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ctabs {
+  display: flex; background: var(--bg1);
+  border-bottom: 1px solid var(--bd); flex-shrink: 0;
+}
+.ct {
+  font-size: 7px; letter-spacing: 2px; text-transform: uppercase;
+  padding: 9px 14px; cursor: pointer;
+  border-bottom: 2px solid transparent;
+  color: var(--mute); transition: all .12s; white-space: nowrap;
+}
+.ct:hover { color: var(--text); }
+.ct.active { color: var(--ink); border-bottom-color: var(--g); }
+.cpages { flex: 1; overflow-y: auto; min-height: 0; }
+.cpage { display: none; padding: 10px 12px; }
+.cpage.active { display: block; }
+
+/* cards */
+.card {
+  background: var(--bg1); border: 1px solid var(--bd);
+  padding: 10px 12px; margin-bottom: 8px;
+}
+.card-h {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 9px;
+}
+.card-title { font-size: 7px; letter-spacing: 2px; text-transform: uppercase; color: var(--mute); }
+.card-note { font-size: 8px; color: var(--mute); margin-top: 2px; }
+
+/* stat grids */
+.sg4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--bd); margin-bottom: 8px; }
+.sg3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: var(--bd); margin-bottom: 8px; }
+.sg7 { display: grid; grid-template-columns: repeat(7,1fr); gap: 1px; background: var(--bd); margin-bottom: 8px; }
+.sc { background: var(--bg1); padding: 7px 9px; }
+.scl { font-size: 6px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
+.scv { font-size: 14px; font-weight: 600; color: var(--ink); transition: color .3s; }
+.scs { font-size: 7px; color: var(--mute); margin-top: 2px; }
+
+/* regime bar */
+.regbar { height: 6px; background: var(--bg3); overflow: hidden; margin: 6px 0; }
+.regfill { height: 100%; transition: width .6s, background .6s; }
+.regaxis { display: flex; justify-content: space-between; font-size: 7px; color: var(--dim); }
+
+/* factor signal rows */
+.facrow {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 0; border-bottom: 1px solid var(--bd);
+}
+.facrow:last-child { border-bottom: none; }
+.facleft { display: flex; flex-direction: column; gap: 2px; }
+.facname { font-size: 9px; color: var(--ink); }
+.factrack { width: 80px; height: 1px; background: var(--bg3); margin-top: 3px; }
+.facfill { height: 100%; transition: width .5s; }
+.facval { font-size: 11px; font-weight: 600; min-width: 40px; text-align: right; }
+.facsub { font-size: 7px; color: var(--mute); margin-top: 1px; }
+
+/* drift strip */
+.drift-strip {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 1px; background: var(--bd); margin-bottom: 8px;
+}
+.ds-cell { background: var(--bg1); padding: 6px 8px; }
+.ds-lbl { font-size: 6px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
+.ds-val { font-size: 12px; font-weight: 600; transition: color .3s; }
+
+/* momentum table */
+.mom-tbl { width: 100%; border-collapse: collapse; }
+.mom-tbl th { font-size: 6px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); padding: 5px 7px; background: var(--bg2); text-align: left; }
+.mom-tbl td { font-size: 8px; padding: 5px 7px; border-bottom: 1px solid var(--bd); }
+.mom-tbl tr:last-child td { border-bottom: none; }
+
+/* level strip */
+.lvstrip { display: grid; grid-template-columns: repeat(7,1fr); gap: 1px; background: var(--bd); margin-bottom: 8px; }
+.lv { background: var(--bg1); padding: 7px 8px; }
+.lvl { font-size: 6px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
+.lvv { font-size: 13px; font-weight: 600; color: var(--ink); transition: color .3s; }
+
+/* risk cards */
+.rc3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin-bottom: 8px; }
+.rcard {
+  border: 1px solid var(--bd); border-top: 2px solid;
+  padding: 9px 10px; background: var(--bg1);
+}
+.rcl { font-size: 6px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+.rcv { font-size: 20px; font-weight: 700; }
+.rcd { font-size: 8px; color: var(--mute); margin-top: 3px; line-height: 1.5; }
+
+/* COT bar */
+.cotbar { margin: 8px 0; }
+.cotlbl { display: flex; justify-content: space-between; font-size: 8px; margin-bottom: 3px; }
+.cot-t { height: 10px; background: var(--bg3); display: flex; }
+.cot-l { transition: width .5s; }
+.cot-s { flex: 1; }
+
+/* event rows */
+.evr { display: flex; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--bd); }
+.evr:last-child { border-bottom: none; }
+.evday { font-size: 8px; color: var(--mute); width: 38px; flex-shrink: 0; }
+.evnm { font-size: 9px; color: var(--ink); flex: 1; }
+.evtag { font-size: 6px; letter-spacing: 1px; padding: 2px 5px; margin-left: 6px; border: 1px solid; }
+.evh { color: var(--r); border-color: var(--rbd); background: var(--rl); }
+.evm { color: var(--a); border-color: var(--abd); background: var(--al); }
+
+/* checklist */
+.cki { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--bd); }
+.cki:last-child { border-bottom: none; }
+.ckmark { font-size: 12px; flex-shrink: 0; }
+.cklabel { font-size: 9px; color: var(--ink); font-weight: 500; }
+.cknote { font-size: 7px; margin-top: 1px; }
+
+/* ─── RIGHT RAIL ─── */
+
+/* dial */
+.dial-wrap { padding: 12px; border-bottom: 1px solid var(--bd); }
+.dial-title { font-size: 6px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--mute); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.dial-title::before { content: ''; width: 2px; height: 8px; background: var(--g); }
+.dial-svg-w { width: 168px; margin: 0 auto 8px; }
+
+/* dir buttons */
+.dirbtns { display: flex; gap: 3px; margin-bottom: 8px; }
+.db-btn {
+  flex: 1; font-size: 7px; letter-spacing: 1px; text-transform: uppercase;
+  padding: 5px 4px; text-align: center; border: 1px solid var(--bd);
+  cursor: pointer; transition: all .12s; color: var(--mute); background: transparent;
+  font-family: var(--mono);
+}
+.db-btn:hover { color: var(--ink); }
+.db-btn.da { color: var(--t); border-color: var(--tbd); background: var(--tl); }
+.db-btn.dl { color: var(--g); border-color: var(--gbd); background: var(--gl); }
+.db-btn.ds { color: var(--r); border-color: var(--rbd); background: var(--rl); }
+
+/* verdict */
+.verdict {
+  padding: 10px 12px; text-align: center;
+  font-family: var(--head); font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; border: 1px solid var(--bd);
+  color: var(--mute); background: var(--bg2);
+  transition: all .3s; margin-bottom: 8px;
+}
+
+/* gate list */
+.gate {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 7px 0; border-bottom: 1px solid var(--bd);
+}
+.gate:last-child { border-bottom: none; }
+.gate-icon {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; flex-shrink: 0;
+  margin-top: 1px; transition: all .3s; border: 1px solid;
+}
+.gate-icon.pass { background: var(--gl); color: var(--g); border-color: var(--gbd); }
+.gate-icon.fail { background: var(--rl); color: var(--r); border-color: var(--rbd); }
+.gate-icon.warn { background: var(--al); color: var(--a); border-color: var(--abd); }
+.gate-icon.pend { background: var(--bg3); color: var(--dim); border-color: var(--bd); }
+.gate-name { font-size: 8px; color: var(--ink); font-weight: 500; }
+.gate-det { font-size: 7px; color: var(--mute); margin-top: 2px; line-height: 1.4; }
+
+/* trade plan */
+.tpt { width: 100%; border-collapse: collapse; }
+.tpt td { padding: 4px 0; border-bottom: 1px solid var(--bd); font-size: 8px; }
+.tpt tr:last-child td { border-bottom: none; }
+.tpt td:first-child { font-size: 6px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--mute); }
+.tpt td:last-child { text-align: right; font-weight: 600; font-size: 9px; }
+
+/* kelly grid */
+.kg { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: var(--bd); margin-top: 8px; }
+.kc { background: var(--bg2); padding: 7px 8px; }
+.kcl { font-size: 6px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
+.kcv { font-size: 12px; font-weight: 600; color: var(--ink); }
+
+/* info note */
+.infonote {
+  border: 1px solid var(--bd); background: var(--bg2);
+  padding: 8px 10px; font-size: 7px; color: var(--mute);
+  line-height: 1.8; margin-top: 6px;
+}
+.infonote .ok { color: var(--g); }
+.infonote .warn { color: var(--a); }
+.infonote .err { color: var(--r); }
+
+/* lam warn */
+.lam-warn {
+  display: none; padding: 4px 8px; border: 1px solid var(--rbd);
+  background: var(--rl); font-size: 8px; color: var(--r); margin-top: 4px;
+}
+
+/* toast */
+.toast {
+  position: fixed; bottom: 14px; right: 14px; z-index: 9999;
+  background: var(--bg3); color: var(--ink);
+  border-left: 3px solid var(--mute); border: 1px solid var(--bd); border-left: 3px solid var(--mute);
+  padding: 8px 14px; font-size: 8px; letter-spacing: 1px;
+  transform: translateY(50px); opacity: 0; transition: all .2s; max-width: 300px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.ok { border-left-color: var(--g); }
+.toast.err { border-left-color: var(--r); }
+.toast.warn { border-left-color: var(--a); }
+
+/* session tag */
+.sess-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 7px; }
+.sess-card {
+  border: 1px solid var(--bd); padding: 7px 9px;
+  background: var(--bg2); transition: all .2s;
+}
+.sess-card.on { border-color: var(--gbd); background: var(--gl); }
+.sess-name { font-size: 7px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--mute); margin-bottom: 2px; }
+.sess-card.on .sess-name { color: var(--g); }
+.sess-status { font-size: 11px; font-weight: 600; color: var(--dim); }
+.sess-card.on .sess-status { color: var(--g); }
+.sess-hours { font-size: 7px; color: var(--mute); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ══════ TOPBAR ══════ -->
+<header class="topbar">
+  <div class="tb-logo"><div class="dot"></div>FX INTRADAY ENGINE</div>
+  <div class="tb-chip"><span>PAIR</span><b id="tn-pair">—</b></div>
+  <div class="tb-chip"><span>PRICE</span><b id="tn-price">—</b></div>
+  <div class="tb-chip" id="tc-regime"><span>REGIME</span><b id="tn-regime">—</b></div>
+  <div class="tb-chip"><span>HURST H</span><b id="tn-hurst">—</b></div>
+  <div class="tb-chip"><span>ADX</span><b id="tn-adx">—</b></div>
+  <div class="tb-chip"><span>μ TOTAL</span><b id="tn-mu">—</b></div>
+  <div class="tb-chip"><span>GATES</span><b id="tn-gates">—/5</b></div>
+  <div class="tb-right">
+    <div id="sess-pills" style="display:flex;gap:4px;"></div>
+    <div class="ldot"></div>
+  </div>
+</header>
+
+<!-- ══════ PAIR BAR ══════ -->
+<nav class="pairbar">
+  <div class="pb-row"><div class="pb-cat maj">MAJORS</div><div class="pw" id="pw-maj"></div></div>
+  <div class="pb-row"><div class="pb-cat min">MINORS</div><div class="pw" id="pw-min"></div></div>
+</nav>
+
+<!-- ══════ SHELL ══════ -->
+<div class="shell">
+
+<!-- ═══ LEFT RAIL ═══ -->
+<aside class="rail L">
+
+  <!-- Price + API -->
+  <div class="rsec">
+    <div class="rtitle">Market Data · API</div>
+    <div class="ph">
+      <div class="ph-sym" id="ph-sym">— / —</div>
+      <div class="ph-price" id="ph-price">—.——</div>
+      <div class="ph-sub" id="ph-sub">Enter API key → Fetch All Data</div>
+    </div>
+    <div class="field">
+      <div class="flbl">Manual Price (or fetch live below)</div>
+      <div class="frow"><input class="finp" id="manual" type="number" step="0.0001" placeholder="e.g. 1.0850"><div class="fsuf">CCY</div></div>
+    </div>
+    <button class="btn btn-ink bfull" id="fetch-btn" onclick="fetchAllData()">⬇ FETCH LIVE DATA · YAHOO FINANCE (FREE · NO KEY)</button>
+    <button class="btn bfull" id="offline-btn" onclick="runOfflineModeBtn()" style="color:var(--a);border-color:var(--abd);background:var(--al);margin-top:4px;">⚡ USE MANUAL PRICE · NO API</button>
+    <div style="font-size:7px;color:var(--mute);margin-top:6px;line-height:1.9;border:1px solid var(--bd);padding:6px 8px;background:var(--bg2);"><div><span style="color:var(--g)">FETCH:</span> Yahoo Finance · FREE · No API key · No limit</div><div><span style="color:var(--a)">MANUAL:</span> type price above → yellow button → all 5 gates work</div></div>
+    <div class="ds-grid">
+      <div class="dschip" id="ds-price">PRICE —</div>
+      <div class="dschip" id="ds-ohlc">OHLC —</div>
+      <div class="dschip" id="ds-mom">MOMENTUM —</div>
+      <div class="dschip" id="ds-cot">INTERMARKET —</div>
+    <div class="dschip" id="ds-rates">RATES —</div>
+    </div>
+  </div>
+
+  <!-- GARCH params -->
+  <div class="rsec">
+    <div class="rtitle">GJR-GARCH · Parameters</div>
+    <div class="slf">
+      <div class="slh"><span class="sll">Scenarios N</span><span class="slv" id="sv-n">2,000</span></div>
+      <input type="range" id="sl-n" min="500" max="3000" value="2000" step="500"
+        oninput="$('sv-n').textContent=parseInt(this.value).toLocaleString()">
+    </div>
+    <div class="slf">
+      <div class="slh"><span class="sll">Horizon · Intraday Hours</span><span class="slv" id="sv-t">4h</span></div>
+      <input type="range" id="sl-t" min="1" max="24" value="4" step="1"
+        oninput="$('sv-t').textContent=this.value+'h'">
+    </div>
+    <div class="slf">
+      <div class="slh"><span class="sll">α · news shock weight</span><span class="slv" id="sv-al">0.08</span></div>
+      <input type="range" id="sl-al" min="0.02" max="0.20" value="0.08" step="0.01"
+        oninput="$('sv-al').textContent=parseFloat(this.value).toFixed(2)">
+    </div>
+    <div class="slf">
+      <div class="slh"><span class="sll">β · vol persistence</span><span class="slv" id="sv-be">0.85</span></div>
+      <input type="range" id="sl-be" min="0.50" max="0.92" value="0.85" step="0.01"
+        oninput="$('sv-be').textContent=parseFloat(this.value).toFixed(2)">
+    </div>
+    <div class="slf">
+      <div class="slh"><span class="sll">γ · asymmetry (down > up)</span><span class="slv" id="sv-gam">0.04</span></div>
+      <input type="range" id="sl-gam" min="0" max="0.12" value="0.04" step="0.01"
+        oninput="$('sv-gam').textContent=parseFloat(this.value).toFixed(2)">
+    </div>
+    <div class="slf">
+      <div class="slh"><span class="sll">λ jumps · 0=quiet · 8–12=event</span><span class="slv" id="sv-lam">0</span></div>
+      <input type="range" id="sl-lam" min="0" max="12" value="0" step="1"
+        oninput="$('sv-lam').textContent=this.value;toggleLW()">
+    </div>
+    <div class="lam-warn" id="lam-warn">⚠ EVENT MODE — jump risk is active</div>
+  </div>
+
+  <!-- Session momentum -->
+  <div class="rsec">
+    <div class="rtitle">Session Momentum · Directional Bias</div>
+    <div class="field">
+      <div class="flbl" style="margin-bottom:6px;">Current session price action</div>
+      <input class="mom-range" type="range" id="sl-mom" min="-3" max="3" value="0" step="1"
+        oninput="updateMomDisplay()">
+      <div style="display:flex;justify-content:space-between;font-size:7px;margin-top:3px;">
+        <span style="color:var(--r)">−3 Bear</span>
+        <span style="color:var(--mute)">0 Flat</span>
+        <span style="color:var(--g)">+3 Bull</span>
+      </div>
+    </div>
+    <div id="mom-display" style="padding:6px 9px;background:var(--bg2);border:1px solid var(--bd);font-size:8px;color:var(--mute);margin-top:4px;">
+      Set momentum to reflect current session bias
+    </div>
+  </div>
+
+  <!-- Account -->
+  <div class="rsec">
+    <div class="rtitle">Account · Risk Parameters</div>
+    <div class="field">
+      <div class="flbl">Account Balance</div>
+      <div class="frow"><input class="finp" id="rm-bal" type="number" value="10000" oninput="calcKelly()"><div class="fsuf">USD</div></div>
+    </div>
+    <div class="field">
+      <div class="flbl">Equity Peak (for drawdown gate)</div>
+      <div class="frow"><input class="finp" id="peak-eq" type="number" value="10000"><div class="fsuf">USD</div></div>
+    </div>
+    <div class="slf">
+      <div class="slh"><span class="sll">Max risk per trade</span><span class="slv" id="sv-mr">1.0%</span></div>
+      <input type="range" id="sl-mr" min="0.5" max="3" value="1" step="0.5"
+        oninput="$('sv-mr').textContent=parseFloat(this.value).toFixed(1)+'%';calcKelly()">
+    </div>
+    <div class="slf">
+      <div class="slh"><span class="sll">VIX (carry weight)</span><span class="slv" id="sv-vix">15.0</span></div>
+      <input type="range" id="sl-vix" min="8" max="40" value="15" step="0.5"
+        oninput="$('sv-vix').textContent=parseFloat(this.value).toFixed(1);if(CP)renderSignals()">
+    </div>
+    <button class="btn btn-ink bfull" id="run-btn" onclick="runModel()" disabled>▶ RUN FULL MODEL</button>
+
+    <div class="infonote" style="margin-top:7px;">
+      <div><span class="ok">✓ GJR-GARCH(1,1)</span> asymmetric vol · t(ν=5)</div>
+      <div><span class="ok">✓ Hurst R/S</span> + ADX regime detection</div>
+      <div><span class="ok">✓ Cross-sectional</span> 7-pair momentum</div>
+      <div><span class="ok">✓ Intermarket</span> DXY + Gold + US10Y real-time</div>
+      <div><span class="ok">✓ Carry</span> VIX-adjusted rate differential</div>
+      <div><span class="ok">✓ 5-Gate</span> decision matrix + Kelly ½</div>
+      <div><span class="warn">→ Stop P10 · Target P90 symmetric</span></div>
+    </div>
+  </div>
+
+</aside>
+
+<!-- ═══ CENTER ═══ -->
+<main class="center">
+  <div class="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
+  <div class="prog-lbl" id="prog-lbl">Enter Twelve Data API key → Fetch All Data → Run Full Model</div>
+
+  <div class="ctabs">
+    <div class="ct active" data-tab="regime"  onclick="switchTab('regime')">① REGIME</div>
+    <div class="ct"        data-tab="signals" onclick="switchTab('signals')">② SIGNALS</div>
+    <div class="ct"        data-tab="sim"     onclick="switchTab('sim')">③ SIMULATION</div>
+    <div class="ct"        data-tab="session" onclick="switchTab('session')">④ PRE-SESSION</div>
+  </div>
+
+  <div class="cpages">
+
+  <!-- ① REGIME -->
+  <div class="cpage active" id="tab-regime">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title" style="color:var(--b)">Hurst Exponent · Rescaled Range (R/S) Analysis · 60-Day Window</div>
+          <div class="card-note">H &gt; 0.55 = persistent trend · H ≈ 0.50 = random walk · H &lt; 0.45 = mean reversion</div>
+        </div>
+        <div id="h-badge" style="font-size:7px;letter-spacing:1.5px;text-transform:uppercase;padding:2px 8px;border:1px solid var(--bd);color:var(--mute);">—</div>
+      </div>
+      <div class="sg4">
+        <div class="sc"><div class="scl">Hurst H</div><div class="scv" id="h-h">—</div></div>
+        <div class="sc"><div class="scl">Regime</div><div class="scv" id="h-reg">—</div></div>
+        <div class="sc"><div class="scl">Confidence</div><div class="scv" id="h-conf">—</div></div>
+        <div class="sc"><div class="scl">Strategy</div><div class="scv" id="h-strat" style="font-size:10px;">—</div></div>
+      </div>
+      <div class="regbar"><div class="regfill" id="hurst-bar" style="width:50%"></div></div>
+      <div class="regaxis">
+        <span style="color:var(--t)">← MEAN-REV (0.0)</span>
+        <span>RANDOM (0.5)</span>
+        <span style="color:var(--g)">TREND (1.0) →</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title" style="color:var(--a)">ADX · Average Directional Index · 14-Period · Wilder Smoothing</div>
+          <div class="card-note">ADX &gt; 25 = strong trend · 20–25 = developing · &lt; 20 = no trend</div>
+        </div>
+        <div id="adx-badge" style="font-size:7px;letter-spacing:1.5px;text-transform:uppercase;padding:2px 8px;border:1px solid var(--bd);color:var(--mute);">—</div>
+      </div>
+      <div class="sg4">
+        <div class="sc"><div class="scl">ADX</div><div class="scv" id="r-adx">—</div></div>
+        <div class="sc"><div class="scl">+DI (bull)</div><div class="scv" id="r-pdi" style="color:var(--g)">—</div></div>
+        <div class="sc"><div class="scl">−DI (bear)</div><div class="scv" id="r-ndi" style="color:var(--r)">—</div></div>
+        <div class="sc"><div class="scl">DI Signal</div><div class="scv" id="r-disig" style="font-size:10px;">—</div></div>
+      </div>
+      <div class="regbar"><div class="regfill" id="adx-bar" style="width:0%"></div></div>
+      <div class="regaxis"><span>0</span><span style="color:var(--a)">20</span><span style="color:var(--g)">25</span><span>50+</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title" style="color:var(--p)">Realised Volatility Ratio · 5-Day / 20-Day</div>
+          <div class="card-note">Ratio &gt; 1.2 = vol expanding (event/trend) · &lt; 0.8 = vol compressing (breakout imminent)</div>
+        </div>
+        <div id="vol-badge" style="font-size:7px;letter-spacing:1.5px;text-transform:uppercase;padding:2px 8px;border:1px solid var(--bd);color:var(--mute);">—</div>
+      </div>
+      <div class="sg4">
+        <div class="sc"><div class="scl">5d Realised Vol</div><div class="scv" id="v-5d">—</div></div>
+        <div class="sc"><div class="scl">20d Realised Vol</div><div class="scv" id="v-20d">—</div></div>
+        <div class="sc"><div class="scl">Ratio</div><div class="scv" id="v-rat">—</div></div>
+        <div class="sc"><div class="scl">Vol State</div><div class="scv" id="v-state" style="font-size:10px;">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Price History · 60-Day (Regime Detection Period)</div>
+      <div style="height:185px;position:relative;margin-top:9px;"><canvas id="priceChart"></canvas></div>
+    </div>
+
+    <div class="card" style="background:var(--bg2);">
+      <div class="card-title" style="color:var(--b)">Gate 1 Result — Regime Verdict</div>
+      <div id="g1-detail" style="font-size:9px;color:var(--mute);line-height:1.8;margin-top:7px;">Fetch data and run model to see regime gate verdict.</div>
+    </div>
+  </div>
+
+  <!-- ② SIGNALS -->
+  <div class="cpage" id="tab-signals">
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title" style="color:var(--p)">Intermarket Flow · DXY + Nikkei 225 · Real-Time</div>
+          <div class="card-note">DXY rising = USD strong · Nikkei rising = risk-on = JPY weakens · Both must agree for signal</div>
+        </div>
+      </div>
+      <div class="sg4" style="margin-top:8px;">
+        <div class="sc"><div class="scl">DXY Level</div><div class="scv" id="im-dxy">—</div></div>
+        <div class="sc"><div class="scl">DXY 5D</div><div class="scv" id="im-dxy5">—</div></div>
+        <div class="sc"><div class="scl">Nikkei Level</div><div class="scv" id="im-gold">—</div></div>
+        <div class="sc"><div class="scl">Nikkei 5D</div><div class="scv" id="im-gold5">—</div></div>
+        <div class="sc"><div class="scl">—</div><div class="scv" id="im-yld">—</div></div>
+        <div class="sc"><div class="scl">—</div><div class="scv" id="im-yld5">—</div></div>
+        <div class="sc"><div class="scl">IM Signal</div><div class="scv" id="im-score">—</div></div>
+        <div class="sc"><div class="scl">Pair Impact</div><div class="scv" id="im-detail">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title" style="color:var(--p)">Dual Timeframe Momentum · 1D + 5D · Currency Strength</div>
+          <div class="card-note">Both 1-day and 5-day must agree · Filters false signals · Based on relative currency strength vs all majors</div>
+        </div>
+      </div>
+      <div class="sg4" style="margin-top:8px;">
+        <div class="sc"><div class="scl">1D Fast Signal</div><div class="scv" id="dtf-fast">—</div></div>
+        <div class="sc"><div class="scl">5D Slow Signal</div><div class="scv" id="dtf-slow">—</div></div>
+        <div class="sc"><div class="scl">1D Return</div><div class="scv" id="dtf-ret1">—</div></div>
+        <div class="sc"><div class="scl">5D Return</div><div class="scv" id="dtf-ret5">—</div></div>
+      </div>
+      <table class="mom-tbl" style="margin-top:8px;">
+        <thead><tr><th>RANK</th><th>PAIR</th><th>5D RTN</th><th>1D RTN</th><th>SIGNAL</th></tr></thead>
+        <tbody id="mom-tbody"><tr><td colspan="5" style="text-align:center;color:var(--mute);padding:14px;">Fetch data to compute momentum</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title" style="color:var(--a)">Carry Signal · Rate Differential · VIX-Weighted</div>
+          <div class="card-note">VIX &lt; 15 → full weight · VIX 15–20 → 50% · VIX &gt; 20 → suppressed</div>
+        </div>
+      </div>
+      <div class="sg4">
+        <div class="sc"><div class="scl">Base Rate</div><div class="scv" id="cr-base">—</div></div>
+        <div class="sc"><div class="scl">Quote Rate</div><div class="scv" id="cr-quote">—</div></div>
+        <div class="sc"><div class="scl">Differential</div><div class="scv" id="cr-diff">—</div></div>
+        <div class="sc"><div class="scl">VIX Weight</div><div class="scv" id="cr-vixw">—</div></div>
+      </div>
+      <div style="padding:7px 9px;background:var(--bg2);border:1px solid var(--bd);margin-top:4px;">
+        <span style="font-size:7px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);">Carry μ contribution:</span>
+        <span id="cr-mu" style="font-size:12px;font-weight:600;color:var(--ink);margin-left:8px;">—</span>
+        <span style="font-size:7px;color:var(--mute);margin-left:6px;">annual rate</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title">Central Bank Policy Rates · Edit Weekly from FRED / Bank Websites</div>
+          <div class="card-note">Used to compute carry differential · FRED: fred.stlouisfed.org</div>
+        </div>
+      </div>
+      <div id="rate-inputs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;"></div>
+    </div>
+
+    <div class="card" style="background:var(--bg2);">
+      <div class="card-title" style="color:var(--b)">Gate 2 Result — Factor Signal Verdict</div>
+      <div id="g2-detail" style="font-size:9px;color:var(--mute);line-height:1.8;margin-top:7px;">Run model to see signal gate verdict.</div>
+    </div>
+
+  </div>
+
+  <!-- ③ SIMULATION -->
+  <div class="cpage" id="tab-sim">
+
+    <div class="sg4">
+      <div class="sc"><div class="scl">σ Daily (GARCH)</div><div class="scv" id="g-sd">—</div></div>
+      <div class="sc"><div class="scl">σ Annual</div><div class="scv" id="g-sa">—</div></div>
+      <div class="sc"><div class="scl">Persistence α+γ/2+β</div><div class="scv" id="g-per">—</div></div>
+      <div class="sc"><div class="scl">GJR γ (asym)</div><div class="scv" id="g-gam" style="color:var(--p)">—</div></div>
+    </div>
+
+    <div class="drift-strip">
+      <div class="ds-cell"><div class="ds-lbl">COT μ</div><div class="ds-val" id="dc-cot">—</div></div>
+      <div class="ds-cell"><div class="ds-lbl">Carry μ</div><div class="ds-val" id="dc-carry">—</div></div>
+      <div class="ds-cell"><div class="ds-lbl">Mom μ</div><div class="ds-val" id="dc-mom">—</div></div>
+      <div class="ds-cell"><div class="ds-lbl">Total μ</div><div class="ds-val" id="dc-total">—</div></div>
+      <div class="ds-cell"><div class="ds-lbl">Bull Prob</div><div class="ds-val" id="dc-bull">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title">GJR-GARCH + Jump Diffusion + t(ν=5) · Probability Cloud</div>
+          <div class="card-note">σ²(t) = ω + (α + γ·I[ε&lt;0])·ε²(t-1) + β·σ²(t-1) · Stop = P10 · Target = P90</div>
+        </div>
+        <div style="display:flex;gap:10px;font-size:7px;">
+          <span style="color:var(--g)">— P90</span>
+          <span style="color:var(--r)">— P10</span>
+          <span style="color:var(--a)">— P50</span>
+        </div>
+      </div>
+      <div style="height:195px;position:relative;"><canvas id="pathChart"></canvas></div>
+    </div>
+
+    <div class="lvstrip">
+      <div class="lv"><div class="lvl">Entry</div><div class="lvv" id="lv-ent" style="color:var(--a)">—</div></div>
+      <div class="lv"><div class="lvl">P50 Median</div><div class="lvv" id="lv-med">—</div></div>
+      <div class="lv"><div class="lvl">P90 ↑ Target</div><div class="lvv" id="lv-p90" style="color:var(--g)">—</div></div>
+      <div class="lv"><div class="lvl">P75 Upper</div><div class="lvv" id="lv-p75" style="color:var(--g)">—</div></div>
+      <div class="lv"><div class="lvl">P25 Lower</div><div class="lvv" id="lv-p25" style="color:var(--r)">—</div></div>
+      <div class="lv"><div class="lvl">P10 ↓ Target</div><div class="lvv" id="lv-p10" style="color:var(--r)">—</div></div>
+      <div class="lv"><div class="lvl">P5 Tail</div><div class="lvv" id="lv-p5" style="color:var(--mute)">—</div></div>
+    </div>
+
+    <div class="rc3">
+      <div class="rcard" style="border-top-color:var(--r)">
+        <div class="rcl">VaR 95% · t-dist</div>
+        <div class="rcv" id="rr-var" style="color:var(--r)">—</div>
+        <div class="rcd">Fat-tail adjusted<br>max expected loss</div>
+      </div>
+      <div class="rcard" style="border-top-color:var(--a)">
+        <div class="rcl">CVaR / Expected Shortfall</div>
+        <div class="rcv" id="rr-cvar" style="color:var(--a)">—</div>
+        <div class="rcd">Average of worst 5%<br>of all scenarios</div>
+      </div>
+      <div class="rcard" style="border-top-color:var(--t)">
+        <div class="rcl">Bull Probability</div>
+        <div class="rcv" id="rr-bull" style="color:var(--t)">—</div>
+        <div class="rcd">Paths ending above<br>entry price</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Final Distribution · Red = Stop Zone · Green = Target Zone</div>
+      <div style="height:90px;position:relative;margin-top:9px;"><canvas id="distChart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- ④ PRE-SESSION -->
+  <div class="cpage" id="tab-session">
+    <div id="ev-gate" style="display:none;border:1px solid var(--rbd);background:var(--rl);padding:8px 11px;margin-bottom:9px;">
+      <div style="font-size:7px;letter-spacing:2px;color:var(--r);margin-bottom:3px;">⚠ HIGH-IMPACT EVENT WITHIN 24H</div>
+      <div id="ev-gate-txt" style="font-size:10px;color:var(--r);">Event detected</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:var(--g)">Pre-Session Checklist</div>
+      <div id="checklist" style="margin-top:7px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:var(--r)">Scheduled Events · Active Pair Currencies</div>
+      <div id="event-list" style="margin-top:7px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="color:var(--t)">FX Session Status · UTC</div>
+      <div class="sess-row" id="sess-detail"></div>
+    </div>
+  </div>
+
+  </div><!-- cpages -->
+</main>
+
+<!-- ═══ RIGHT RAIL ═══ -->
+<aside class="rail R">
+
+  <!-- DIRECTION DIAL -->
+  <div class="dial-wrap">
+    <div class="dial-title">Signal Direction</div>
+    <div class="dial-svg-w">
+      <svg viewBox="0 0 168 90" width="100%" style="overflow:visible;">
+        <!-- bg track -->
+        <path d="M 12 80 A 70 70 0 0 1 156 80" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="13" stroke-linecap="round"/>
+        <!-- sell zone -->
+        <path d="M 12 80 A 70 70 0 0 1 84 10" fill="none" stroke="rgba(255,69,96,0.15)" stroke-width="13" stroke-linecap="round"/>
+        <!-- buy zone -->
+        <path d="M 84 10 A 70 70 0 0 1 156 80" fill="none" stroke="rgba(0,201,122,0.15)" stroke-width="13" stroke-linecap="round"/>
+        <!-- active arc -->
+        <path id="dial-arc" d="" fill="none" stroke-width="13" stroke-linecap="round" opacity="0"/>
+        <!-- needle -->
+        <line id="dial-needle" x1="84" y1="80" x2="84" y2="14" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" transform="rotate(0,84,80)"/>
+        <!-- center dot -->
+        <circle cx="84" cy="80" r="6" fill="var(--bg1)" stroke="var(--bd2)" stroke-width="1.5"/>
+        <!-- labels -->
+        <text x="6"   y="90" fill="rgba(255,69,96,0.7)"   font-family="JetBrains Mono" font-size="8">SELL</text>
+        <text x="122" y="90" fill="rgba(0,201,122,0.7)"   font-family="JetBrains Mono" font-size="8">BUY</text>
+        <text x="70"  y="8"  fill="rgba(255,255,255,0.2)" font-family="JetBrains Mono" font-size="7">50%</text>
+        <!-- value -->
+        <text id="dial-val" x="84" y="59" fill="var(--ink)" font-family="Syne" font-size="20" font-weight="700" text-anchor="middle">—</text>
+        <text id="dial-sub" x="84" y="73" fill="var(--mute)" font-family="JetBrains Mono" font-size="7" text-anchor="middle" letter-spacing="1">BULL PROB</text>
+      </svg>
+    </div>
+
+    <div class="dirbtns">
+      <div class="db-btn da" id="dir-auto"  onclick="setDir('auto')">⬡ AUTO</div>
+      <div class="db-btn"    id="dir-long"  onclick="setDir('long')">▲ LONG</div>
+      <div class="db-btn"    id="dir-short" onclick="setDir('short')">▼ SHORT</div>
+    </div>
+    <div class="verdict" id="verdict">— FETCH DATA · RUN MODEL —</div>
+  </div>
+
+  <!-- 5-GATE MATRIX -->
+  <div class="rsec">
+    <div class="rtitle">5-Gate Decision Matrix</div>
+    <div id="gates">
+      <div class="gate">
+        <div class="gate-icon pend" id="gi-1">1</div>
+        <div>
+          <div class="gate-name">Regime Gate</div>
+          <div class="gate-det" id="gd-1">Hurst H &gt; 0.55 AND ADX &gt; 22 required</div>
+        </div>
+      </div>
+      <div class="gate">
+        <div class="gate-icon pend" id="gi-2">2</div>
+        <div>
+          <div class="gate-name">Factor Signal Gate</div>
+          <div class="gate-det" id="gd-2">≥ 2 of 3 signals must agree with direction</div>
+        </div>
+      </div>
+      <div class="gate">
+        <div class="gate-icon pend" id="gi-3">3</div>
+        <div>
+          <div class="gate-name">Volatility Gate</div>
+          <div class="gate-det" id="gd-3">Persistence α+γ/2+β must be &lt; 0.97</div>
+        </div>
+      </div>
+      <div class="gate">
+        <div class="gate-icon pend" id="gi-4">4</div>
+        <div>
+          <div class="gate-name">Session &amp; Event Gate</div>
+          <div class="gate-det" id="gd-4">Active session + no high-impact event &lt;4h</div>
+        </div>
+      </div>
+      <div class="gate">
+        <div class="gate-icon pend" id="gi-5">5</div>
+        <div>
+          <div class="gate-name">Drawdown Gate</div>
+          <div class="gate-det" id="gd-5">Account &lt; 5% below equity peak</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRADE PLAN -->
+  <div class="rsec">
+    <div class="rtitle">Statistical Trade Plan</div>
+    <table class="tpt">
+      <tr><td>Direction</td><td id="tp-dir">—</td></tr>
+      <tr><td>Entry</td><td id="tp-ent">—</td></tr>
+      <tr><td>Stop Loss</td><td id="tp-sl" style="color:var(--r)">—</td></tr>
+      <tr><td>Take Profit</td><td id="tp-tp" style="color:var(--g)">—</td></tr>
+      <tr><td>R:R Ratio</td><td id="tp-rr">—</td></tr>
+      <tr><td>Win Probability</td><td id="tp-wp">—</td></tr>
+      <tr><td>Expected Value</td><td id="tp-ev">—</td></tr>
+      <tr><td>Model Verdict</td><td id="tp-vd">Run model first</td></tr>
+    </table>
+  </div>
+
+  <!-- KELLY -->
+  <div class="rsec" style="flex:1;">
+    <div class="rtitle">Kelly Half-Fraction Sizing</div>
+    <div class="kg">
+      <div class="kc"><div class="kcl">Full Kelly</div><div class="kcv" id="k-full">—</div></div>
+      <div class="kc"><div class="kcl">½ Kelly ✓</div><div class="kcv" id="k-half" style="color:var(--g)">—</div></div>
+      <div class="kc"><div class="kcl">Risk $</div><div class="kcv" id="k-usd">—</div></div>
+      <div class="kc"><div class="kcl">Lot Size</div><div class="kcv" id="k-lot">—</div></div>
+      <div class="kc"><div class="kcl">SL Pips</div><div class="kcv" id="k-pips" style="color:var(--r)">—</div></div>
+      <div class="kc"><div class="kcl">Pip Value</div><div class="kcv" id="k-pv">—</div></div>
+    </div>
+  </div>
+
+</aside>
+</div><!-- shell -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// FX INTRADAY · INSTITUTIONAL ENGINE
+// Tools: GJR-GARCH + Hurst+ADX(1h) + Intermarket(DXY/Nikkei) + Carry(FRED) + DualTF Momentum
+// ════════════════════════════════════════════════════════════
+'use strict';
+
+// ── UTILS ──────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+let toastT;
+function toast(msg, type='') {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 3500);
+}
+function pct(arr, p) {
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.min(Math.floor(p / 100 * s.length), s.length - 1)];
+}
+function mean(a) { return a.reduce((x, y) => x + y, 0) / a.length; }
+function std(a) {
+  const m = mean(a);
+  return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length);
+}
+function setProgress(r, label) {
+  $('prog-fill').style.width = (r * 100) + '%';
+  $('prog-lbl').textContent = label;
+}
+function fmtPct(v, sign=true) {
+  return (sign && v >= 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
+}
+
+// Charts registry
+let CH = {};
+function mkChart(id, cfg) {
+  if (CH[id]) CH[id].destroy();
+  const el = $(id); if (!el) return;
+  CH[id] = new Chart(el.getContext('2d'), cfg);
+}
+const GR = 'rgba(255,255,255,0.04)';
+const TK = { color: '#5a6880', font: { family: 'JetBrains Mono', size: 7 } };
+
+// ── PAIR / REFERENCE DATA ──────────────────────────────────
+const PAIRS = {
+  major: [
+    { sym:'EUR/USD', sigma:.075, pip:.0001, dec:4, base:'EUR', quote:'USD' },
+    { sym:'GBP/USD', sigma:.088, pip:.0001, dec:4, base:'GBP', quote:'USD' },
+    { sym:'USD/JPY', sigma:.090, pip:.01,   dec:2, base:'USD', quote:'JPY' },
+    { sym:'USD/CHF', sigma:.072, pip:.0001, dec:4, base:'USD', quote:'CHF' },
+    { sym:'AUD/USD', sigma:.095, pip:.0001, dec:4, base:'AUD', quote:'USD' },
+    { sym:'USD/CAD', sigma:.073, pip:.0001, dec:4, base:'USD', quote:'CAD' },
+    { sym:'NZD/USD', sigma:.098, pip:.0001, dec:4, base:'NZD', quote:'USD' },
+  ],
+  minor: [
+    { sym:'EUR/GBP', sigma:.060, pip:.0001, dec:4, base:'EUR', quote:'GBP' },
+    { sym:'EUR/JPY', sigma:.095, pip:.01,   dec:2, base:'EUR', quote:'JPY' },
+    { sym:'EUR/CHF', sigma:.055, pip:.0001, dec:4, base:'EUR', quote:'CHF' },
+    { sym:'EUR/AUD', sigma:.100, pip:.0001, dec:4, base:'EUR', quote:'AUD' },
+    { sym:'EUR/CAD', sigma:.085, pip:.0001, dec:4, base:'EUR', quote:'CAD' },
+    { sym:'EUR/NZD', sigma:.110, pip:.0001, dec:4, base:'EUR', quote:'NZD' },
+    { sym:'GBP/JPY', sigma:.110, pip:.01,   dec:2, base:'GBP', quote:'JPY' },
+    { sym:'GBP/CHF', sigma:.090, pip:.0001, dec:4, base:'GBP', quote:'CHF' },
+    { sym:'GBP/AUD', sigma:.115, pip:.0001, dec:4, base:'GBP', quote:'AUD' },
+    { sym:'GBP/CAD', sigma:.095, pip:.0001, dec:4, base:'GBP', quote:'CAD' },
+    { sym:'AUD/JPY', sigma:.105, pip:.01,   dec:2, base:'AUD', quote:'JPY' },
+    { sym:'AUD/CAD', sigma:.080, pip:.0001, dec:4, base:'AUD', quote:'CAD' },
+    { sym:'AUD/NZD', sigma:.065, pip:.0001, dec:4, base:'AUD', quote:'NZD' },
+    { sym:'CAD/JPY', sigma:.092, pip:.01,   dec:2, base:'CAD', quote:'JPY' },
+    { sym:'NZD/JPY', sigma:.100, pip:.01,   dec:2, base:'NZD', quote:'JPY' },
+    { sym:'CHF/JPY', sigma:.088, pip:.01,   dec:2, base:'CHF', quote:'JPY' },
+  ]
+};
+const ALL_PAIRS = [...PAIRS.major, ...PAIRS.minor];
+
+const DEFAULTS = {
+  'EUR/USD':1.0852,'GBP/USD':1.2648,'USD/JPY':156.80,'USD/CHF':0.8962,
+  'AUD/USD':0.6521,'USD/CAD':1.3641,'NZD/USD':0.6050,
+  'EUR/GBP':0.8580,'EUR/JPY':170.20,'EUR/CHF':0.9650,'EUR/AUD':1.6640,
+  'EUR/CAD':1.4800,'EUR/NZD':1.7940,'GBP/JPY':198.50,'GBP/CHF':1.1320,
+  'GBP/AUD':1.9400,'GBP/CAD':1.7240,'AUD/JPY':102.20,'AUD/CAD':0.8900,
+  'AUD/NZD':1.0770,'CAD/JPY':114.90,'NZD/JPY':92.00,'CHF/JPY':170.00
+};
+
+// Policy rates (% per annum) — fallback if FRED unavailable
+const CB_RATES = { USD:5.25, EUR:4.50, GBP:5.25, JPY:0.10, AUD:4.35, CAD:5.00, NZD:5.50, CHF:1.75 };
+// Live rates fetched from FRED — updated in fetchFREDRates()
+let LIVE_RATES = { ...CB_RATES };
+
+// FRED series IDs for each central bank policy rate
+const FRED_SERIES = {
+  USD: 'FEDFUNDS',   // Federal Funds Rate
+  EUR: 'ECBDFR',     // ECB Deposit Facility Rate
+  GBP: 'IUDSOIA',    // Bank of England SONIA
+  JPY: 'IRSTCI01JPM156N', // Bank of Japan call rate
+  AUD: 'RBATCTR',    // RBA Cash Rate Target
+  CAD: 'CAOVERRBIRATE', // Bank of Canada overnight rate
+  NZD: 'RBNZOCR',    // RBNZ Official Cash Rate
+  CHF: 'SNBPRATE'    // SNB Policy Rate
+};
+
+async function fetchFREDRates() {
+  // FRED API — free, no key needed for basic observations
+  // Returns most recent value for each series
+  const FRED_BASE = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=';
+  const PROXY = 'https://corsproxy.io/?';
+  let fetched = 0;
+  for (const [cur, series] of Object.entries(FRED_SERIES)) {
+    try {
+      const url = `${PROXY}${FRED_BASE}${series}`;
+      const r   = await fetch(url);
+      const txt = await r.text();
+      // CSV format: DATE,VALUE — get last non-empty line
+      const lines = txt.trim().split('\n').filter(l => !l.startsWith('DATE'));
+      const last  = lines[lines.length - 1];
+      const val   = parseFloat(last.split(',')[1]);
+      if (!isNaN(val) && val > 0) {
+        LIVE_RATES[cur] = parseFloat(val.toFixed(2));
+        // Update input field if visible
+        const el = $('rate-' + cur);
+        if (el) el.value = LIVE_RATES[cur];
+        fetched++;
+      }
+    } catch(e) { /* keep fallback */ }
+  }
+  return fetched;
+}
+
+// COT: last 6 weeks net speculative contracts (thousands), lp = % long
+const COT = {
+  'EUR/USD': { lp:62, net:[+24,+31,+38,+44,+46,+48] },
+  'GBP/USD': { lp:55, net:[+10,+14,+17,+19,+21,+22] },
+  'USD/JPY': { lp:71, net:[+62,+68,+73,+77,+80,+81] },
+  'USD/CHF': { lp:44, net:[-12,-11,-10,-9,-9,-9]     },
+  'AUD/USD': { lp:38, net:[-35,-33,-32,-32,-31,-31]  },
+  'USD/CAD': { lp:58, net:[+12,+14,+17,+18,+19,+20]  },
+  'NZD/USD': { lp:42, net:[-14,-13,-13,-12,-12,-12]  },
+  'EUR/GBP': { lp:50, net:[+1,+1,+1,+1,+1,+1]        },
+  'EUR/JPY': { lp:67, net:[+30,+35,+38,+41,+43,+44]  },
+  'EUR/CHF': { lp:52, net:[+1,+2,+2,+2,+2,+2]         },
+  'EUR/AUD': { lp:45, net:[-7,-6,-6,-5,-5,-5]         },
+  'EUR/CAD': { lp:48, net:[-4,-3,-3,-2,-2,-2]         },
+  'EUR/NZD': { lp:55, net:[+5,+7,+8,+9,+9,+9]         },
+  'GBP/JPY': { lp:61, net:[+18,+22,+25,+27,+28,+29]  },
+  'GBP/CHF': { lp:54, net:[+2,+3,+4,+4,+4,+4]         },
+  'GBP/AUD': { lp:47, net:[-5,-4,-4,-3,-3,-3]         },
+  'GBP/CAD': { lp:52, net:[+1,+2,+2,+2,+2,+2]         },
+  'AUD/JPY': { lp:58, net:[+10,+12,+13,+14,+14,+14]  },
+  'AUD/CAD': { lp:46, net:[-5,-4,-4,-4,-4,-4]         },
+  'AUD/NZD': { lp:55, net:[+4,+5,+6,+7,+7,+7]         },
+  'CAD/JPY': { lp:60, net:[+14,+16,+17,+18,+18,+18]  },
+  'NZD/JPY': { lp:56, net:[+8,+9,+10,+11,+11,+11]    },
+  'CHF/JPY': { lp:62, net:[+18,+20,+22,+24,+24,+24]  },
+};
+
+const MACRO = [
+  { name:'FOMC Rate Decision',    cur:'USD', impact:'high',   days:3  },
+  { name:'Non-Farm Payrolls',     cur:'USD', impact:'high',   days:5  },
+  { name:'US CPI Inflation',      cur:'USD', impact:'high',   days:8  },
+  { name:'ECB Rate Decision',     cur:'EUR', impact:'high',   days:12 },
+  { name:'BOJ Policy Statement',  cur:'JPY', impact:'high',   days:7  },
+  { name:'UK GDP Release',        cur:'GBP', impact:'medium', days:14 },
+  { name:'RBA Meeting Minutes',   cur:'AUD', impact:'medium', days:2  },
+  { name:'Canada Employment',     cur:'CAD', impact:'medium', days:9  },
+  { name:'RBNZ Rate Decision',    cur:'NZD', impact:'high',   days:6  },
+  { name:'SNB Quarterly Review',  cur:'CHF', impact:'high',   days:18 },
+  { name:'US Retail Sales',       cur:'USD', impact:'medium', days:11 },
+  { name:'EU Flash CPI',          cur:'EUR', impact:'medium', days:15 },
+];
+
+const SESSIONS = [
+  { name:'Sydney',   open:21, close:6,  col:'#a78bfa' },
+  { name:'Tokyo',    open:23, close:8,  col:'#22d3ee' },
+  { name:'London',   open:7,  close:16, col:'#4a9eff' },
+  { name:'New York', open:12, close:21, col:'#00c97a' },
+];
+
+// ── STATE ──────────────────────────────────────────────────
+let AP    = PAIRS.major[0];   // active pair
+let CP    = null;             // current price
+let OHLC  = [];               // 90 daily bars newest-first
+let MOHLC = {};               // {sym: closes[]} for XS-momentum
+let SR    = null;             // simulation results
+let REG   = null;             // regime results
+let DIR   = 'auto';           // direction override
+
+// ── HURST EXPONENT — R/S Analysis ─────────────────────────
+function computeHurst(returns) {
+  if (returns.length < 20) return 0.5;
+  const sizes = [];
+  for (let s = 8; s <= Math.floor(returns.length / 2); s *= 2) sizes.push(s);
+  if (sizes.length < 3) return 0.5;
+
+  const pts = sizes.map(size => {
+    const chunks = Math.floor(returns.length / size);
+    let rsSum = 0, cnt = 0;
+    for (let c = 0; c < chunks; c++) {
+      const sub = returns.slice(c * size, (c + 1) * size);
+      const m = mean(sub);
+      const adj = sub.map(x => x - m);
+      let cs = 0;
+      const cum = adj.map(v => { cs += v; return cs; });
+      const R = Math.max(...cum) - Math.min(...cum);
+      const S = std(sub);
+      if (S > 0 && R > 0) { rsSum += R / S; cnt++; }
+    }
+    return cnt > 0 ? { lx: Math.log(size), ly: Math.log(rsSum / cnt) } : null;
+  }).filter(Boolean);
+
+  if (pts.length < 2) return 0.5;
+  const mx = mean(pts.map(p => p.lx)), my = mean(pts.map(p => p.ly));
+  const num = pts.reduce((a, p) => a + (p.lx - mx) * (p.ly - my), 0);
+  const den = pts.reduce((a, p) => a + (p.lx - mx) ** 2, 0);
+  return den > 0 ? Math.max(0.1, Math.min(0.9, num / den)) : 0.5;
+}
+
+// ── ADX — Wilder Method ────────────────────────────────────
+function computeADX(ohlc, period = 14) {
+  // ohlc: newest-first → reverse to oldest-first
+  const bars = [...ohlc].reverse();
+  if (bars.length < period * 2 + 2) return { adx: 0, pdi: 0, ndi: 0 };
+  const n = bars.length;
+  const tr = [], pdm = [], ndm = [];
+
+  for (let i = 1; i < n; i++) {
+    const h = bars[i].high, l = bars[i].low, pc = bars[i-1].close;
+    const ph = bars[i-1].high, pl = bars[i-1].low;
+    tr.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+    const up = h - ph, dn = pl - l;
+    pdm.push(up > dn && up > 0 ? up : 0);
+    ndm.push(dn > up && dn > 0 ? dn : 0);
+  }
+
+  // Wilder smoothing — initialise with SUM (used for TR/DM where ratio cancels)
+  function wilder(arr, p) {
+    let s = arr.slice(0, p).reduce((a, b) => a + b, 0);
+    const out = [s];
+    for (let i = p; i < arr.length; i++) { s = s - s / p + arr[i]; out.push(s); }
+    return out;
+  }
+  // Wilder smoothing for ADX — initialise with AVERAGE so result stays 0-100
+  function wilderAvg(arr, p) {
+    let s = arr.slice(0, p).reduce((a, b) => a + b, 0) / p;
+    const out = [s];
+    for (let i = p; i < arr.length; i++) { s = s - s / p + arr[i] / p; out.push(s); }
+    return out;
+  }
+
+  const wTR = wilder(tr, period), wP = wilder(pdm, period), wN = wilder(ndm, period);
+  const pDI = wP.map((v, i) => wTR[i] > 0 ? v / wTR[i] * 100 : 0);
+  const nDI = wN.map((v, i) => wTR[i] > 0 ? v / wTR[i] * 100 : 0);
+  const dx  = pDI.map((v, i) => (v + nDI[i]) > 0 ? Math.abs(v - nDI[i]) / (v + nDI[i]) * 100 : 0);
+  const adx = wilderAvg(dx.slice(period - 1), period).slice(-1)[0];
+  return { adx, pdi: pDI.slice(-1)[0], ndi: nDI.slice(-1)[0] };
+}
+
+// ── REGIME DETECTION ──────────────────────────────────────
+function analyseRegime(ohlc) {
+  const closes  = [...ohlc].reverse().map(b => b.close); // oldest-first
+  const returns = closes.slice(1).map((c, i) => Math.log(c / closes[i]));
+  const H       = computeHurst(returns);
+  const adxR    = computeADX(ohlc);
+
+  const ret5  = returns.slice(-5),  vol5  = std(ret5)  * Math.sqrt(252);
+  const ret20 = returns.slice(-20), vol20 = std(ret20) * Math.sqrt(252);
+  const volR  = vol5 / Math.max(0.0001, vol20);
+
+  let regime, conf, strat;
+  if (H > 0.55 && adxR.adx > 22) {
+    regime = 'TREND'; strat = 'Momentum';
+    conf = Math.round(Math.min(100, (H - 0.5) * 200 * Math.min(2, adxR.adx / 25)));
+  } else if (H < 0.46 && adxR.adx < 22) {
+    regime = 'RANGE'; strat = 'Mean Rev';
+    conf = Math.round(Math.min(100, (0.5 - H) * 200 * Math.min(2, (22 - adxR.adx) / 22)));
+  } else {
+    regime = 'UNCERTAIN'; strat = 'WAIT'; conf = 0;
+  }
+  return { H, adxR, vol5, vol20, volR, regime, conf, strat, returns };
+}
+
+// ── INTERMARKET SIGNAL — DXY + Nikkei (real-time) ─────────
+// Stored after fetch: { dxy: [...closes], nikkei: [...closes] }
+let INTERMARKET = {};
+
+function intermarketSignal(pair) {
+  if (!INTERMARKET.dxy || INTERMARKET.dxy.length < 6) {
+    return { score: 0, dxyDir: 0, nkDir: 0, detail: 'No data — fetch first' };
+  }
+  const d = INTERMARKET;
+
+  // DXY 5-day momentum — rising DXY = USD strong
+  const dxyRet5 = (d.dxy[0] - d.dxy[5]) / d.dxy[5];
+  const dxyRet1 = d.dxy.length > 1 ? (d.dxy[0] - d.dxy[1]) / d.dxy[1] : 0;
+  const dxyDir  = dxyRet5 > 0.002 && dxyRet1 > 0 ? 1 : dxyRet5 < -0.002 && dxyRet1 < 0 ? -1 : 0;
+
+  // Nikkei 5-day momentum
+  // Nikkei falling  = risk-off = JPY strengthens = USD/JPY falls, JPY crosses fall
+  // Nikkei rising   = risk-on  = JPY weakens     = USD/JPY rises, AUD/JPY rises
+  const nkRet5 = d.nikkei && d.nikkei.length > 5
+    ? (d.nikkei[0] - d.nikkei[5]) / d.nikkei[5] : 0;
+  const nkDir  = nkRet5 > 0.008 ? 1 : nkRet5 < -0.008 ? -1 : 0; // risk-on/off
+
+  // Translate DXY signal to pair direction
+  const usdBase  = ['USD/JPY','USD/CHF','USD/CAD'];
+  const usdQuote = ['EUR/USD','GBP/USD','AUD/USD','NZD/USD'];
+  let dxyScore = 0;
+  if (usdBase.includes(pair.sym))  dxyScore =  dxyDir;
+  if (usdQuote.includes(pair.sym)) dxyScore = -dxyDir;
+  // Minor pairs with USD indirect — propagate via dominant currency
+  if (pair.base === 'EUR' || pair.base === 'GBP') dxyScore = -dxyDir;
+  if (pair.quote === 'CHF' && pair.base !== 'USD') dxyScore = dxyDir;
+
+  // Translate Nikkei signal to pair direction
+  // Nikkei up = risk-on = JPY weakens = any pair with JPY as quote rises
+  // Nikkei down = risk-off = JPY strengthens = any pair with JPY as quote falls
+  let nkScore = 0;
+  if (pair.quote === 'JPY') nkScore =  nkDir;  // Nikkei up = pair rises (JPY weakens)
+  if (pair.base  === 'JPY') nkScore = -nkDir;  // Nikkei up = pair falls (JPY weakens vs base)
+  // AUD/NZD/CAD are risk-on — Nikkei rising confirms
+  if (['AUD/USD','NZD/USD','AUD/CAD','AUD/NZD'].includes(pair.sym)) nkScore = nkDir;
+  if (['USD/CAD'].includes(pair.sym)) nkScore = -nkDir; // CAD risk-on = USD/CAD falls
+
+  // Final score — both must agree for signal (DXY + Nikkei)
+  const votes = dxyScore + nkScore;
+  const score = votes >= 2 ? 1 : votes <= -2 ? -1 : 0;
+
+  return {
+    score, dxyDir, nkDir, dxyScore, nkScore,
+    dxyRet5, nkRet5,
+    detail: `DXY ${dxyDir>=0?'+':''}${dxyDir} · Nikkei ${nkDir>=0?'+':''}${nkDir} → ${score>=1?'BULLISH':score<=-1?'BEARISH':'NEUTRAL'}`
+  };
+}
+
+// ── CARRY SIGNAL — VIX-adjusted ───────────────────────────
+function carrySignal(pair) {
+  const rates = getrates();
+  const rb    = rates[pair.base]  || 0;
+  const rq    = rates[pair.quote] || 0;
+  const diff  = (rb - rq) / 100;
+  const vix   = parseFloat($('sl-vix').value) || 15;
+  const vixW  = vix < 15 ? 1.0 : vix < 20 ? 0.5 : 0.0;
+  const mu    = diff * vixW * 0.4;
+  const score = mu > 0.008 ? 1 : mu < -0.008 ? -1 : 0;
+  return { score, diff, mu, vixW, rb, rq, vix };
+}
+
+// ── DUAL TIMEFRAME MOMENTUM — 1D + 5D ─────────────────────
+// Both timeframes must agree — filters out false signals
+function dualTFMomentum(pair) {
+  if (Object.keys(MOHLC).length === 0) return { score: 0, ret1: 0, ret5: 0, table: [], detail: 'No data' };
+
+  // Build currency strength table using available major pairs
+  const currencyReturns = {};
+  const ALL_CURRENCIES = ['USD','EUR','GBP','JPY','AUD','CAD','NZD','CHF'];
+
+  // Calculate returns for each major pair and extract currency strength
+  PAIRS.major.forEach(p => {
+    const d = MOHLC[p.sym];
+    if (!d || d.length < 6) return;
+    const ret1 = (d[0] - d[1]) / d[1];
+    const ret5 = (d[0] - d[Math.min(5, d.length-1)]) / d[Math.min(5, d.length-1)];
+    // Accumulate strength: base currency gets positive, quote gets negative
+    currencyReturns[p.base]  = currencyReturns[p.base]  || { r1: 0, r5: 0, n: 0 };
+    currencyReturns[p.quote] = currencyReturns[p.quote] || { r1: 0, r5: 0, n: 0 };
+    currencyReturns[p.base].r1  += ret1; currencyReturns[p.base].r5  += ret5; currencyReturns[p.base].n++;
+    currencyReturns[p.quote].r1 -= ret1; currencyReturns[p.quote].r5 -= ret5; currencyReturns[p.quote].n++;
+  });
+
+  // Normalize
+  Object.keys(currencyReturns).forEach(c => {
+    const cr = currencyReturns[c];
+    if (cr.n > 0) { cr.r1 /= cr.n; cr.r5 /= cr.n; }
+  });
+
+  // Get base and quote strength
+  const bStr = currencyReturns[pair.base]  || { r1: 0, r5: 0 };
+  const qStr = currencyReturns[pair.quote] || { r1: 0, r5: 0 };
+
+  // Pair momentum = base strength - quote strength
+  const ret1 = bStr.r1 - qStr.r1;  // 1-day
+  const ret5 = bStr.r5 - qStr.r5;  // 5-day
+
+  // Both timeframes must agree for signal
+  const fast = ret1 > 0.0003 ? 1 : ret1 < -0.0003 ? -1 : 0;
+  const slow = ret5 > 0.0008 ? 1 : ret5 < -0.0008 ? -1 : 0;
+  const score = (fast === slow && fast !== 0) ? fast : 0;  // both must agree
+
+  // Build ranking table for display
+  const table = PAIRS.major.map(p => {
+    const d = MOHLC[p.sym];
+    if (!d || d.length < 6) return { sym: p.sym, ret1: 0, ret5: 0 };
+    return {
+      sym:  p.sym,
+      ret1: (d[0] - d[1]) / d[1],
+      ret5: (d[0] - d[Math.min(5, d.length-1)]) / d[Math.min(5, d.length-1)]
+    };
+  }).sort((a, b) => b.ret5 - a.ret5);
+
+  return {
+    score, ret1, ret5, fast, slow, table,
+    detail: `1D ${fast>=1?'▲':fast<=-1?'▼':'—'} ${(ret1*100).toFixed(3)}% · 5D ${slow>=1?'▲':slow<=-1?'▼':'—'} ${(ret5*100).toFixed(3)}% · ${score!==0?'ALIGNED':'DIVERGED'}`
+  };
+}
+
+// ── DRIFT COMPOSITION ─────────────────────────────────────
+function getrates() {
+  const r = {};
+  ['USD','EUR','GBP','JPY','AUD','CAD','NZD','CHF'].forEach(c => {
+    const el = $('rate-' + c);
+    r[c] = el ? parseFloat(el.value) || LIVE_RATES[c] : LIVE_RATES[c];
+  });
+  return r;
+}
+function muIntermarket(pair) { return intermarketSignal(pair).score * 0.002; }
+function muCarry(pair)       { return carrySignal(pair).mu; }
+function muDualTF(pair)      { return dualTFMomentum(pair).score * 0.003; }
+function muMom()             { return parseInt($('sl-mom').value) * 0.0025; }
+function totalMu(pair)       { return muIntermarket(pair) + muCarry(pair) + muDualTF(pair) + muMom(); }
+
+// ── GJR-GARCH + JUMP DIFFUSION + t(5) ────────────────────
+function randn() {
+  let u, v;
+  do { u = Math.random(); } while (!u);
+  do { v = Math.random(); } while (!v);
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function studentT(nu = 5) {
+  const z = randn(); let c = 0;
+  for (let i = 0; i < nu; i++) c += randn() ** 2;
+  return z / Math.sqrt(c / nu);
+}
+
+async function simulate(S0, pair, N, hours, alpha, beta, gamma, lambda, mu) {
+  // Intraday: scale annual sigma to per-hour volatility
+  // 252 trading days × 6.5 trading hours = 1638 trading hours per year
+  const TRADING_HOURS = 1638;
+  const sigH0 = pair.sigma / Math.sqrt(TRADING_HOURS); // hourly vol
+  const sigD0 = pair.sigma / Math.sqrt(252);           // daily vol (for display)
+  const pers  = alpha + 0.5 * gamma + beta;
+  const omega = sigH0 ** 2 * Math.max(0.001, 1 - pers);
+  const muH   = mu / TRADING_HOURS;  // scale drift to hourly
+  const jSig  = sigH0 * 3;           // intraday jump size
+  const jP    = (lambda / 252) / 6.5; // hourly jump probability
+
+  // Update GARCH display
+  $('g-sd').textContent  = (sigH0 * 100).toFixed(4) + '%';
+  $('g-sd').style.color  = 'var(--ink)';
+  $('g-sa').textContent  = (pair.sigma * 100).toFixed(2) + '%';
+  $('g-gam').textContent = gamma.toFixed(2);
+  $('g-per').textContent = pers.toFixed(3);
+  $('g-per').style.color = pers >= 0.97 ? 'var(--r)' : pers >= 0.93 ? 'var(--a)' : 'var(--g)';
+
+  const all = [], CHUNK = 300;
+  let done = 0;
+  const runChunk = n => new Promise(res => setTimeout(() => {
+    const paths = [];
+    for (let s = 0; s < n; s++) {
+      let p = S0, vt = sigH0 ** 2, eps = 0;
+      const path = [p];
+      for (let h = 0; h < hours; h++) {
+        const ind = eps < 0 ? 1 : 0;
+        vt = Math.max(1e-10, omega + (alpha + gamma * ind) * eps ** 2 + beta * vt);
+        const sig = Math.sqrt(vt), z = studentT(5);
+        eps = sig * z;
+        let ret = (muH - 0.5 * sig ** 2) + sig * z; // sig is hourly vol
+        if (Math.random() < jP) ret += jSig * randn();
+        p *= Math.exp(ret); path.push(p);
+      }
+      paths.push(path);
+    }
+    res(paths);
+  }, 0));
+
+  while (done < N) {
+    const n = Math.min(CHUNK, N - done);
+    all.push(...await runChunk(n)); done += n;
+    setProgress(done / N,
+      `GJR-GARCH: ${done.toLocaleString()} / ${N.toLocaleString()} scenarios · μ=${(mu*100).toFixed(2)}% · α+γ/2+β=${pers.toFixed(3)}`);
+  }
+  return all;
+}
+
+// ── FETCH ALL DATA — Fixed: 3 API calls total (was 9) ──────
+// Call 1: live spot price
+// Call 2: 90-day OHLC for active pair (regime detection)
+// Call 3: BATCH request — all 7 majors in one call (momentum)
+// Total = 3 calls, well within free tier 8/minute limit
+async function fetchAllData() {
+  $('fetch-btn').disabled = true;
+  const btn = $('fetch-btn');
+  btn.textContent = '⏳ FETCHING...';
+
+  // Yahoo Finance FX symbol: EUR/USD -> EURUSD=X
+  const toYahoo = s => s.replace('/', '') + '=X';
+  const PROXY   = 'https://corsproxy.io/?';
+  const delay   = ms => new Promise(r => setTimeout(r, ms));
+  const sym     = toYahoo(AP.sym);
+
+  // ── CALL 1a: Yahoo Finance — 1h OHLC (60 days) for Gate 1 Hurst+ADX ────
+  setProgress(0.15, 'Fetching 1h OHLC for regime detection...');
+  setChip('ds-price', 'warn', 'PRICE ...');
+  setChip('ds-ohlc',  'warn', 'OHLC ...');
+  let OHLC_1H = []; // hourly bars for regime detection
+  try {
+    const url1h = `${PROXY}https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1h&range=60d`;
+    const r1h   = await fetch(url1h);
+    const d1h   = await r1h.json();
+    const ch1h  = d1h.chart.result[0];
+    const ts1h  = ch1h.timestamp;
+    const q1h   = ch1h.indicators.quote[0];
+    if (!ts1h || ts1h.length < 50) throw new Error('Not enough 1h bars');
+    OHLC_1H = ts1h.map((t, i) => ({
+      date:  new Date(t * 1000).toISOString().slice(0, 16),
+      open:  parseFloat((q1h.open[i]  || 0).toFixed(AP.dec)),
+      high:  parseFloat((q1h.high[i]  || 0).toFixed(AP.dec)),
+      low:   parseFloat((q1h.low[i]   || 0).toFixed(AP.dec)),
+      close: parseFloat((q1h.close[i] || 0).toFixed(AP.dec)),
+    })).filter(b => b.close > 0).reverse(); // newest first
+    setChip('ds-ohlc', 'ok', `OHLC ✓ (${OHLC_1H.length}×1h)`);
+  } catch(e) {
+    setChip('ds-ohlc', 'warn', 'OHLC 1h ✗ — trying daily');
+  }
+
+  await delay(200);
+
+  // ── CALL 1b: Yahoo Finance — daily OHLC for price + daily fallback ────
+  setProgress(0.25, 'Fetching daily OHLC...');
+  try {
+    const url = `${PROXY}https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=6mo`;
+    const r   = await fetch(url);
+    const d   = await r.json();
+    const ch  = d.chart.result[0];
+    const ts  = ch.timestamp;
+    const q   = ch.indicators.quote[0];
+    if (!ts || ts.length < 10) throw new Error('Not enough bars from Yahoo');
+    OHLC = ts.map((t, i) => ({
+      date:  new Date(t * 1000).toISOString().slice(0, 10),
+      open:  parseFloat((q.open[i]  || 0).toFixed(AP.dec)),
+      high:  parseFloat((q.high[i]  || 0).toFixed(AP.dec)),
+      low:   parseFloat((q.low[i]   || 0).toFixed(AP.dec)),
+      close: parseFloat((q.close[i] || 0).toFixed(AP.dec)),
+    })).filter(b => b.close > 0).reverse();
+    const latestPrice = OHLC[0].close;
+    setPrice(latestPrice);
+    setChip('ds-price', 'ok', `PRICE ✓ ${latestPrice.toFixed(AP.dec)}`);
+    // Use 1h bars for regime if available, else fall back to daily
+    if (OHLC_1H.length < 50) { OHLC_1H = OHLC; setChip('ds-ohlc', 'warn', `OHLC ✓ (${OHLC.length}d — fallback)`); }
+  } catch(e) {
+    OHLC = OHLC_1H.length > 0 ? OHLC_1H : [];
+    const fb = parseFloat($('manual').value) || DEFAULTS[AP.sym] || 1;
+    setPrice(fb);
+    setChip('ds-price', 'warn', 'PRICE ~ (manual)');
+    if (OHLC.length === 0) setChip('ds-ohlc', 'err', 'OHLC ✗');
+    toast(`Yahoo daily failed: ${e.message}`, 'warn');
+  }
+
+  await delay(400);
+
+  // ── CALLS 2-8: Yahoo Finance — all 7 majors for momentum ────────────────
+  setProgress(0.55, 'Fetching 7-pair momentum from Yahoo Finance...');
+  setChip('ds-mom', 'warn', 'MOM ...');
+  MOHLC = {};
+  let momFetched = 0;
+  for (const p of PAIRS.major) {
+    try {
+      const ySym = toYahoo(p.sym);
+      const url  = `${PROXY}https://query1.finance.yahoo.com/v8/finance/chart/${ySym}?interval=1d&range=2mo`;
+      const r    = await fetch(url);
+      const d    = await r.json();
+      const ch   = d.chart.result[0];
+      const closes = ch.indicators.quote[0].close.filter(v => v != null).reverse();
+      if (closes.length > 10) {
+        MOHLC[p.sym] = closes.map(v => parseFloat(v.toFixed(p.dec)));
+        momFetched++;
+      }
+    } catch(e) { /* skip pair silently */ }
+    await delay(120); // small gap between requests
+    setProgress(0.55 + 0.25 * (momFetched / 7), `Momentum ${momFetched}/7 pairs...`);
+  }
+  setChip('ds-mom', momFetched >= 5 ? 'ok' : momFetched > 0 ? 'warn' : 'err',
+    `MOM ${momFetched}/7`);
+  if (momFetched === 0) toast('Momentum fetch failed — XS signal disabled', 'warn');
+
+  // ── INTERMARKET — DXY + Nikkei from Yahoo Finance ──────────
+  setProgress(0.78, 'Fetching DXY + Nikkei...');
+  INTERMARKET = {};
+  try {
+    const iSyms = { dxy: 'DX-Y.NYB', nikkei: '%5EN225' };
+    const results = await Promise.all(Object.entries(iSyms).map(async ([key, ySym]) => {
+      const url = `${PROXY}https://query1.finance.yahoo.com/v8/finance/chart/${ySym}?interval=1d&range=1mo`;
+      const r   = await fetch(url);
+      const d   = await r.json();
+      const ch  = d.chart.result[0];
+      const closes = ch.indicators.quote[0].close.filter(v => v != null).reverse();
+      return [key, closes];
+    }));
+    results.forEach(([k, v]) => { INTERMARKET[k] = v; });
+    const dxyLast = INTERMARKET.dxy    ? INTERMARKET.dxy[0].toFixed(2)    : '—';
+    const nkLast  = INTERMARKET.nikkei ? INTERMARKET.nikkei[0].toFixed(0) : '—';
+    setChip('ds-cot', 'ok', `DXY ${dxyLast} · Nikkei ${nkLast}`);
+  } catch(e) {
+    setChip('ds-cot', 'warn', 'Intermarket partial');
+    toast(`Intermarket fetch: ${e.message}`, 'warn');
+  }
+
+  // ── FRED — Live Central Bank Rates ──────────────────────
+  setProgress(0.82, 'Fetching live CB rates from FRED...');
+  try {
+    const fredFetched = await fetchFREDRates();
+    if (fredFetched >= 4) {
+      setChip('ds-rates', 'ok', `RATES ✓ FRED live (${fredFetched}/8)`);
+    } else {
+      setChip('ds-rates', 'warn', `RATES ~ FRED partial (${fredFetched}/8)`);
+    }
+  } catch(e) {
+    setChip('ds-rates', 'warn', 'RATES ~ (fallback)');
+  }
+
+  // ── Compute everything ───────────────────────────────────
+  setProgress(0.85, 'Computing regime (Hurst + ADX on 1h bars)...');
+  const regOHLC = OHLC_1H.length >= 50 ? OHLC_1H : OHLC;
+  if (regOHLC.length >= 30) {
+    REG = analyseRegime(regOHLC);
+    REG._barType = OHLC_1H.length >= 50 ? '1h' : '1d';
+    renderRegime(REG);
+  }
+
+  setProgress(0.93, 'Computing factor signals...');
+  renderSignals();
+  renderPreSession();
+  updateMomDisplay();
+
+  setProgress(1, `✓ ${AP.sym} · Yahoo Finance · ${OHLC.length}d OHLC · ${momFetched}/7 momentum pairs`);
+  $('run-btn').disabled = false;
+  btn.disabled = false;
+  btn.textContent = '⬇ FETCH LIVE DATA · YAHOO FINANCE';
+  toast(`✓ ${AP.sym} loaded from Yahoo Finance — Run Full Model`, 'ok');
+}
+
+// ── OFFLINE MODE — works with manual price, no API needed ──
+// Generates statistically valid synthetic OHLC from pair's
+// known volatility profile using GBM. All 5 gates work.
+function runOfflineMode(price) {
+  setProgress(0, 'Offline mode — generating synthetic OHLC from volatility profile...');
+  $('fetch-btn').disabled = true;
+
+  setPrice(price);
+  setChip('ds-price', 'ok', 'PRICE ✓');
+
+  // Generate 90 days of synthetic OHLC using pair's sigma
+  const sigD  = AP.sigma / Math.sqrt(252);
+  const bars  = 90;
+  let p       = price;
+  OHLC        = [];
+  const now   = new Date();
+
+  for (let i = bars; i >= 0; i--) {
+    const d    = new Date(now); d.setDate(d.getDate() - i);
+    const ret  = (Math.random() - 0.5) * sigD * 2;
+    const o    = p;
+    const c    = p * Math.exp(ret);
+    const hi   = Math.max(o, c) * (1 + Math.abs(randn()) * sigD * 0.5);
+    const lo   = Math.min(o, c) * (1 - Math.abs(randn()) * sigD * 0.5);
+    OHLC.unshift({ date: d.toISOString().slice(0,10), open: o, high: hi, low: lo, close: c });
+    p = c;
+  }
+  // Pin the most recent close to the manual price
+  OHLC[0].close = price;
+  setChip('ds-ohlc', 'ok', 'OHLC ✓ (synthetic)');
+
+  // Generate synthetic momentum closes for all 7 majors
+  MOHLC = {};
+  PAIRS.major.forEach(pair => {
+    const sd = pair.sigma / Math.sqrt(252);
+    const base = DEFAULTS[pair.sym] || 1;
+    let pp = base;
+    const closes = [];
+    for (let i = 25; i >= 0; i--) {
+      pp *= Math.exp((Math.random() - 0.5) * sd * 2);
+      closes.push(pp);
+    }
+    closes[0] = pair.sym === AP.sym ? price : base * (1 + (Math.random() - 0.5) * 0.02);
+    MOHLC[pair.sym] = closes;
+  });
+  setChip('ds-mom', 'ok', 'MOM ✓ (synthetic)');
+
+  // Generate synthetic intermarket data for offline mode
+  INTERMARKET = { dxy: [], nikkei: [] };
+  let dxy = 104.5, nk = 38500;
+  for (let i = 0; i < 22; i++) {
+    dxy *= Math.exp((Math.random()-0.5)*0.003);
+    nk  *= Math.exp((Math.random()-0.5)*0.010);
+    INTERMARKET.dxy.unshift(dxy);
+    INTERMARKET.nikkei.unshift(nk);
+  }
+  LIVE_RATES = { ...CB_RATES }; // use fallback rates in offline mode
+  setChip('ds-cot',   'ok', `DXY ${dxy.toFixed(2)} · Nikkei ${Math.round(nk)} (synth)`);
+  setChip('ds-rates', 'ok', 'RATES ~ (fallback offline)');
+
+  setProgress(0.6, 'Computing regime from synthetic OHLC...');
+  REG = analyseRegime(OHLC);
+  renderRegime(REG);
+
+  setProgress(0.85, 'Computing signals...');
+  renderSignals();
+  renderPreSession();
+  updateMomDisplay();
+
+  setProgress(1, `✓ Offline mode · ${AP.sym} at ${price.toFixed(AP.dec)} · All 5 gates active`);
+  $('run-btn').disabled = false;
+  $('fetch-btn').disabled = false;
+  toast('Offline mode — all gates active from synthetic data', 'ok');
+}
+
+
+// ── OFFLINE MODE BUTTON HANDLER ───────────────────────────
+function runOfflineModeBtn() {
+  const manual = parseFloat(document.getElementById('manual').value);
+  if (!manual || manual <= 0) {
+    toast('Type your price in the Manual Price box first', 'err');
+    return;
+  }
+  runOfflineMode(manual);
+}
+
+// ── RUN FULL MODEL ─────────────────────────────────────────
+async function runModel() {
+  if (!CP) { toast('Fetch data first', 'err'); return; }
+  const btn = $('run-btn'); btn.disabled = true;
+
+  const N      = parseInt($('sl-n').value);
+  const hours  = parseInt($('sl-t').value);  // now hours not days
+  const days   = hours;  // alias for downstream compatibility
+  const alpha  = parseFloat($('sl-al').value);
+  const beta   = parseFloat($('sl-be').value);
+  const gamma  = parseFloat($('sl-gam').value);
+  const lambda = parseFloat($('sl-lam').value);
+  const pers   = alpha + 0.5 * gamma + beta;
+
+  if (pers >= 1) { toast('GJR-GARCH unstable: α+γ/2+β must be < 1', 'err'); btn.disabled = false; return; }
+
+  const mu      = totalMu(AP);
+  const mCOT    = muIntermarket(AP), mCarry = muCarry(AP), mMom = muMom() + muDualTF(AP);
+
+  // Show drift
+  setDC('dc-cot',   mCOT);   // now intermarket μ
+  setDC('dc-carry', mCarry);
+  setDC('dc-mom',   mMom);
+  setDC('dc-total', mu);
+  $('dc-bull').textContent = '...';
+  $('dc-bull').style.color = 'var(--mute)';
+  $('tn-mu').textContent   = fmtPct(mu);
+  $('tn-mu').parentElement.className = 'tb-chip' + (mu > 0.001 ? ' ok' : mu < -0.001 ? ' err' : '');
+
+  setProgress(0, 'Initialising GJR-GARCH(1,1)...');
+  const all = await simulate(CP, AP, N, hours, alpha, beta, gamma, lambda, mu);
+  setProgress(0.96, 'Computing statistics, gates, Kelly...');
+
+  const finals = all.map(p => p[p.length - 1]);
+  const p5  = pct(finals,  5), p10 = pct(finals, 10), p25 = pct(finals, 25);
+  const med = pct(finals, 50), p75 = pct(finals, 75), p90 = pct(finals, 90), p95 = pct(finals, 95);
+  const bullP = (finals.filter(v => v > CP).length / finals.length * 100);
+
+  $('dc-bull').textContent = bullP.toFixed(1) + '%';
+  $('dc-bull').style.color = bullP > 52 ? 'var(--g)' : bullP < 48 ? 'var(--r)' : 'var(--mute)';
+
+  const losses = finals.map(v => (CP - v) / AP.pip);
+  const varPip = pct(losses, 95);
+  const cvarA  = losses.filter(l => l >= varPip);
+  const cvar   = cvarA.length ? mean(cvarA) : varPip;
+
+  SR = { CP, p5, p10, p25, med, p75, p90, p95, bullP, varPip, cvar, all, finals, days, pair: AP, alpha, beta, gamma, mu, mCOT, mCarry, mMom };
+
+  // Update level strip
+  $('lv-ent').textContent = CP.toFixed(AP.dec);
+  $('lv-med').textContent = med.toFixed(AP.dec);
+  $('lv-p90').textContent = p90.toFixed(AP.dec);
+  $('lv-p75').textContent = p75.toFixed(AP.dec);
+  $('lv-p25').textContent = p25.toFixed(AP.dec);
+  $('lv-p10').textContent = p10.toFixed(AP.dec);
+  $('lv-p5').textContent  = p5.toFixed(AP.dec);
+
+  $('rr-var').textContent  = varPip.toFixed(0) + ' pip';
+  $('rr-cvar').textContent = cvar.toFixed(0) + ' pip';
+  $('rr-bull').textContent = bullP.toFixed(1) + '%';
+
+  drawPathChart(all, days, AP.dec);
+  drawDistChart(finals, p10, p90, AP.dec);
+  evaluateGates();
+  updateDial(bullP);
+  renderTradePlan();
+  calcKelly();
+
+  setProgress(1, `✓ ${N.toLocaleString()} scenarios · GJR-GARCH · ${hours}h horizon · μ=${(mu*100).toFixed(2)}% · P10/P90 · ${AP.sym}`);
+  btn.disabled = false;
+  toast(`✓ ${AP.sym} complete`, 'ok');
+}
+
+// ── GATE EVALUATION ───────────────────────────────────────
+function evaluateGates() {
+  if (!SR) return;
+  let passed = 0;
+  const bull = parseFloat(SR.bullP), isLong = DIR === 'long' ? true : DIR === 'short' ? false : bull >= 50;
+
+  // Gate 1 — Regime
+  const g1 = REG && REG.regime === 'TREND';
+  setGate(1, g1 ? 'pass' : REG ? 'fail' : 'warn',
+    g1 ? `Trending · H=${REG.H.toFixed(3)} (>0.55) · ADX=${REG.adxR.adx.toFixed(1)} (>22) · ${isLong&&REG.adxR.pdi>REG.adxR.ndi?'DI aligned ✓':'DI misaligned ⚠'}`
+       : REG ? `H=${REG.H.toFixed(3)} · ADX=${REG.adxR.adx.toFixed(1)} · Regime: ${REG.regime} — wait for trend`
+             : 'No OHLC — fetch data first');
+  $('g1-detail').innerHTML = g1
+    ? `<span style="color:var(--g)">✓ PASS</span> — Hurst H=${REG.H.toFixed(3)} confirms persistence. ADX=${REG.adxR.adx.toFixed(1)} confirms directional strength. Strategy: <b style="color:var(--ink)">${REG.strat}</b>.`
+    : `<span style="color:var(--r)">✗ FAIL</span> — ${REG ? `H=${REG.H.toFixed(3)}, ADX=${REG.adxR.adx.toFixed(1)}. Market is ${REG.regime}. Do not trade momentum strategy.` : 'Fetch 90-day OHLC data first.'}`;
+  if (g1) passed++;
+
+  // Gate 2 — Signals (≥2 of 3) — 4H Intraday
+  const imS    = intermarketSignal(AP).score;   // DXY + Gold + Yield
+  const carryS = carrySignal(AP).score;          // Rate differential × VIX
+  const dtfS   = dualTFMomentum(AP).score;       // 1D + 5D dual timeframe
+  const imDet  = intermarketSignal(AP).detail;
+  const dtfDet = dualTFMomentum(AP).detail;
+  const aligned = [imS, carryS, dtfS].filter(s => isLong ? s >= 0 : s <= 0).length;
+  const g2 = aligned >= 2;
+  setGate(2, g2 ? 'pass' : 'fail',
+    `Intermarket: ${imS>=0?'+':''}${imS} · Carry: ${carryS>=0?'+':''}${carryS} · DualTF: ${dtfS>=0?'+':''}${dtfS} · ${aligned}/3 aligned`);
+  $('g2-detail').innerHTML = g2
+    ? `<span style="color:var(--g)">✓ PASS</span> — ${aligned}/3 signals aligned · ${imDet} · ${dtfDet}`
+    : `<span style="color:var(--r)">✗ FAIL</span> — Only ${aligned}/3 aligned. Need ≥2. ${imDet} · ${dtfDet}`;
+  if (g2) passed++;
+
+  // Gate 3 — Volatility
+  const pers = SR.alpha + 0.5 * SR.gamma + SR.beta;
+  const g3 = pers < 0.97;
+  setGate(3, g3 ? pers < 0.93 ? 'pass' : 'warn' : 'fail',
+    `Persistence α+γ/2+β = ${pers.toFixed(3)} · ${pers < 0.93 ? 'CALM ✓' : pers < 0.97 ? 'NORMAL — reduce size' : 'ELEVATED — no trade'}`);
+  if (g3) passed++;
+
+  // Gate 4 — Session + Events
+  const h = new Date().getUTCHours();
+  const inSession = SESSIONS.some(s =>
+    s.open < s.close ? (h >= s.open && h < s.close) : !(h >= s.close && h < s.open));
+  const curs = [AP.base, AP.quote];
+  const highEvent = MACRO.some(e => curs.includes(e.cur) && e.impact === 'high' && e.days <= 0.17); // <4h
+  const g4 = inSession && !highEvent;
+  setGate(4, g4 ? 'pass' : !inSession ? 'warn' : 'fail',
+    `Session: ${inSession ? 'ACTIVE ✓' : 'CLOSED ✗'} · High events <4h: ${highEvent ? 'YES ✗' : 'NONE ✓'}`);
+  if (g4) passed++;
+
+  // Gate 5 — Drawdown
+  const bal  = parseFloat($('rm-bal').value) || 10000;
+  const peak = parseFloat($('peak-eq').value) || bal;
+  const dd   = (peak - bal) / peak;
+  const g5   = dd < 0.05;
+  setGate(5, g5 ? 'pass' : 'fail',
+    `Drawdown from peak: ${(dd*100).toFixed(1)}% · ${g5 ? 'Within 5% limit ✓' : 'BREACHED — stop trading until new peak'}`);
+  if (g5) passed++;
+
+  // Topbar
+  $('tn-gates').textContent = `${passed}/5`;
+  $('tn-gates').parentElement.className = 'tb-chip' + (passed === 5 ? ' ok' : passed >= 3 ? ' warn' : ' err');
+
+  // Verdict
+  const v = $('verdict');
+  if (passed === 5) {
+    v.textContent = isLong ? '▲ ALL 5 GATES CLEAR — LONG' : '▼ ALL 5 GATES CLEAR — SHORT';
+    v.style.color = isLong ? 'var(--g)' : 'var(--r)';
+    v.style.background = isLong ? 'var(--gl)' : 'var(--rl)';
+    v.style.border = `1px solid ${isLong ? 'var(--gbd)' : 'var(--rbd)'}`;
+  } else if (passed >= 3) {
+    v.textContent = `⚡ ${passed}/5 GATES — HALF SIZE`;
+    v.style.color = 'var(--a)'; v.style.background = 'var(--al)'; v.style.border = '1px solid var(--abd)';
+  } else {
+    v.textContent = `✗ ${passed}/5 GATES — NO TRADE`;
+    v.style.color = 'var(--r)'; v.style.background = 'var(--rl)'; v.style.border = '1px solid var(--rbd)';
+  }
+}
+
+function setGate(n, status, detail) {
+  const ic = $('gi-' + n), det = $('gd-' + n);
+  if (!ic || !det) return;
+  ic.className = 'gate-icon ' + status;
+  ic.textContent = status === 'pass' ? '✓' : status === 'fail' ? '✗' : '!';
+  det.textContent = detail;
+}
+
+// ── RENDER — REGIME TAB ────────────────────────────────────
+function renderRegime(reg) {
+  const { H, adxR, vol5, vol20, volR, regime, conf, strat } = reg;
+
+  // Hurst
+  const hc = H > 0.55 ? 'var(--g)' : H < 0.45 ? 'var(--t)' : 'var(--mute)';
+  $('h-h').textContent    = H.toFixed(3);   $('h-h').style.color   = hc;
+  $('h-reg').textContent  = H > 0.55 ? 'TREND' : H < 0.45 ? 'MEAN-REV' : 'RANDOM';
+  $('h-reg').style.color  = hc;
+  $('h-conf').textContent = conf + '%';  $('h-conf').style.color = conf > 60 ? 'var(--g)' : conf > 30 ? 'var(--a)' : 'var(--mute)';
+  $('h-strat').textContent = strat; $('h-strat').style.color = hc;
+  $('hurst-bar').style.width      = (H * 100) + '%';
+  $('hurst-bar').style.background = H > 0.55 ? 'var(--g)' : H < 0.45 ? 'var(--t)' : 'var(--dim)';
+  $('h-badge').textContent = regime;
+  $('h-badge').style.color = hc; $('h-badge').style.borderColor = hc;
+  $('tn-hurst').textContent = H.toFixed(3);
+  $('tn-regime').textContent = regime;
+  $('tn-regime').parentElement.className = 'tb-chip' + (regime === 'TREND' ? ' ok' : regime === 'UNCERTAIN' ? ' warn' : '');
+
+  // ADX
+  const ac = adxR.adx > 25 ? 'var(--g)' : adxR.adx > 20 ? 'var(--a)' : 'var(--r)';
+  $('r-adx').textContent = adxR.adx.toFixed(1); $('r-adx').style.color = ac;
+  $('r-pdi').textContent = adxR.pdi.toFixed(1);
+  $('r-ndi').textContent = adxR.ndi.toFixed(1);
+  const diSig = adxR.pdi > adxR.ndi ? 'BULL (+DI>-DI)' : 'BEAR (-DI>+DI)';
+  $('r-disig').textContent = diSig; $('r-disig').style.color = adxR.pdi > adxR.ndi ? 'var(--g)' : 'var(--r)';
+  $('adx-bar').style.width = Math.min(100, adxR.adx * 2) + '%';
+  $('adx-bar').style.background = ac;
+  $('adx-badge').textContent = adxR.adx > 25 ? 'STRONG TREND' : adxR.adx > 20 ? 'DEVELOPING' : 'NO TREND';
+  $('adx-badge').style.color = ac; $('adx-badge').style.borderColor = ac;
+  $('tn-adx').textContent = adxR.adx.toFixed(1);
+  $('tn-adx').parentElement.className = 'tb-chip' + (adxR.adx > 25 ? ' ok' : adxR.adx > 20 ? ' warn' : ' err');
+
+  // Vol ratio
+  const vc = volR > 1.2 ? 'var(--r)' : volR < 0.8 ? 'var(--g)' : 'var(--a)';
+  $('v-5d').textContent    = (vol5 * 100).toFixed(2) + '%';
+  $('v-20d').textContent   = (vol20 * 100).toFixed(2) + '%';
+  $('v-rat').textContent   = volR.toFixed(2); $('v-rat').style.color = vc;
+  const vs = volR > 1.2 ? 'EXPANDING' : volR < 0.8 ? 'COMPRESSING' : 'NORMAL';
+  $('v-state').textContent = vs; $('v-state').style.color = vc;
+  $('vol-badge').textContent = vs; $('vol-badge').style.color = vc; $('vol-badge').style.borderColor = vc;
+
+  drawPriceChart(OHLC);
+}
+
+// ── RENDER — SIGNALS TAB ──────────────────────────────────
+function renderSignals() {
+  // ── Intermarket ──────────────────────────────────────────
+  const im = intermarketSignal(AP);
+  const G = 'var(--g)', R = 'var(--r)', A = 'var(--a)', M = 'var(--mute)';
+  if (INTERMARKET.dxy && INTERMARKET.dxy.length > 5) {
+    const setV = (id, val, col) => { if($(id)){$(id).textContent=val;$(id).style.color=col;} };
+    setV('im-dxy',    INTERMARKET.dxy[0].toFixed(2), 'var(--ink)');
+    setV('im-dxy5',   (im.dxyRet5*100>=0?'+':'')+(im.dxyRet5*100).toFixed(2)+'%', im.dxyDir>0?G:im.dxyDir<0?R:M);
+    const nkVal = INTERMARKET.nikkei ? INTERMARKET.nikkei[0].toFixed(0) : '—';
+    setV('im-gold',   nkVal, 'var(--ink)');
+    setV('im-gold5',  (im.nkRet5*100>=0?'+':'')+(im.nkRet5*100).toFixed(2)+'%', im.nkDir>0?G:im.nkDir<0?R:M);
+    setV('im-yld',    '—', M);
+    setV('im-yld5',   '—', M);
+    setV('im-score',  im.score>=1?'↑ BULLISH':im.score<=-1?'↓ BEARISH':'→ NEUTRAL', im.score>=1?G:im.score<=-1?R:M);
+    setV('im-detail', im.detail, im.score!==0?'var(--ink)':M);
+  }
+
+  // ── Dual Timeframe Momentum ───────────────────────────────
+  const dtf = dualTFMomentum(AP);
+  const setV2 = (id, val, col) => { if($(id)){$(id).textContent=val;$(id).style.color=col;} };
+  setV2('dtf-fast', dtf.fast>=1?'▲ BULL':dtf.fast<=-1?'▼ BEAR':'— FLAT', dtf.fast>=1?G:dtf.fast<=-1?R:M);
+  setV2('dtf-slow', dtf.slow>=1?'▲ BULL':dtf.slow<=-1?'▼ BEAR':'— FLAT', dtf.slow>=1?G:dtf.slow<=-1?R:M);
+  setV2('dtf-ret1', (dtf.ret1*100>=0?'+':'')+(dtf.ret1*100).toFixed(3)+'%', dtf.ret1>=0?G:R);
+  setV2('dtf-ret5', (dtf.ret5*100>=0?'+':'')+(dtf.ret5*100).toFixed(3)+'%', dtf.ret5>=0?G:R);
+
+  $('mom-tbody').innerHTML = dtf.table.length > 0 ? dtf.table.map((r, i) => {
+    const isCur = r.sym === AP.sym;
+    const n = dtf.table.length;
+    const sig = i < 2 ? 'BUY' : i >= n - 2 ? 'SELL' : 'NEUTRAL';
+    const sc  = i < 2 ? G : i >= n - 2 ? R : M;
+    return `<tr style="${isCur ? 'background:rgba(0,201,122,0.06);' : ''}">
+      <td style="color:${sc};font-weight:700;">${i + 1}</td>
+      <td style="color:${isCur ? 'var(--ink)' : 'var(--text)'};font-weight:${isCur ? 600 : 400};">${r.sym}${isCur ? ' ◀' : ''}</td>
+      <td style="color:${r.ret5 >= 0 ? G : R};font-weight:600;">${r.ret5 >= 0 ? '+' : ''}${(r.ret5 * 100).toFixed(3)}%</td>
+      <td style="color:${r.ret1 >= 0 ? G : R};">${r.ret1 >= 0 ? '+' : ''}${(r.ret1 * 100).toFixed(3)}%</td>
+      <td style="color:${sc};font-weight:600;">${sig}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:14px;">Fetch data first</td></tr>';
+
+  // ── Carry ─────────────────────────────────────────────────
+  const cr = carrySignal(AP);
+  $('cr-base').textContent  = cr.rb.toFixed(2) + '%'; $('cr-base').style.color  = 'var(--ink)';
+  $('cr-quote').textContent = cr.rq.toFixed(2) + '%'; $('cr-quote').style.color = 'var(--ink)';
+  const dc = cr.diff * 100;
+  $('cr-diff').textContent = (dc >= 0 ? '+' : '') + dc.toFixed(2) + '%'; $('cr-diff').style.color = dc > 0 ? G : dc < 0 ? R : M;
+  $('cr-vixw').textContent = (cr.vixW * 100).toFixed(0) + '%'; $('cr-vixw').style.color = cr.vixW >= 1 ? G : cr.vixW > 0 ? A : R;
+  $('cr-mu').textContent = fmtPct(cr.mu); $('cr-mu').style.color = cr.mu > 0.001 ? G : cr.mu < -0.001 ? R : M;
+}
+
+// ── RENDER — PRE-SESSION ──────────────────────────────────
+function renderPreSession() {
+  const curs = [AP.base, AP.quote];
+  const rel  = MACRO.filter(e => curs.includes(e.cur)).sort((a, b) => a.days - b.days);
+  const hasHigh = rel.some(e => e.impact === 'high' && e.days <= 1);
+  $('ev-gate').style.display = hasHigh ? 'block' : 'none';
+  if (hasHigh) {
+    const ev = rel.find(e => e.impact === 'high' && e.days <= 1);
+    $('ev-gate-txt').textContent = `${ev.name} (${ev.cur}) in ${ev.days}d — reduce size or stay flat`;
+  }
+  $('event-list').innerHTML = rel.slice(0, 7).map(e =>
+    `<div class="evr"><div class="evday">In ${e.days}d</div><div class="evnm">${e.name}</div><div class="evtag ev${e.impact[0]}">${e.impact.toUpperCase()}</div></div>`
+  ).join('') || `<div style="font-size:9px;color:var(--mute);padding:8px 0;">No events for ${AP.sym} currencies</div>`;
+
+  // Checklist
+  const lam = parseInt($('sl-lam').value);
+  const mr  = parseFloat($('sl-mr').value);
+  const al  = parseFloat($('sl-al').value);
+  const be  = parseFloat($('sl-be').value);
+  const gam = parseFloat($('sl-gam').value);
+  const cot = COT[AP.sym] || { lp: 50 };
+  const items = [
+    { ok: !hasHigh,               lbl: 'No high-impact event within 24h',   note: hasHigh ? 'EVENT risk — reduce size ⚠' : 'Calendar clear' },
+    { ok: !!CP,                   lbl: 'Price loaded',                       note: CP ? `${AP.sym}: ${CP.toFixed(AP.dec)}` : 'Fetch data first' },
+    { ok: al + 0.5*gam + be < 1, lbl: 'GJR-GARCH α+γ/2+β < 1 (stable)',  note: `Current: ${(al+0.5*gam+be).toFixed(3)}` },
+    { ok: mr <= 1,                lbl: 'Max risk ≤ 1% per trade',           note: `Current: ${mr}%${mr > 1 ? ' — reduce for intraday' : ''}` },
+    { ok: cot.lp >= 30 && cot.lp <= 70, lbl: 'COT not at extremes',        note: cot.lp < 30 ? '⚠ Heavily short — avoid selling' : cot.lp > 70 ? '⚠ Heavily long — avoid chasing' : 'Positioning normal' },
+    { ok: lam === 0 || hasHigh,   lbl: 'Jump λ appropriate for day type',   note: lam === 0 ? 'Quiet mode (λ=0)' : `Event mode (λ=${lam}) — confirm event today` },
+  ];
+  $('checklist').innerHTML = items.map(it => `
+    <div class="cki">
+      <div class="ckmark" style="color:${it.ok ? 'var(--g)' : 'var(--r)'}">${it.ok ? '✓' : '✗'}</div>
+      <div><div class="cklabel">${it.lbl}</div><div class="cknote" style="color:${it.ok ? 'var(--mute)' : 'var(--r)'};">${it.note}</div></div>
+    </div>`).join('');
+
+  // Sessions
+  const h = new Date().getUTCHours();
+  $('sess-detail').innerHTML = SESSIONS.map(s => {
+    const on = s.open < s.close ? (h >= s.open && h < s.close) : !(h >= s.close && h < s.open);
+    return `<div class="sess-card${on ? ' on' : ''}">
+      <div class="sess-name" style="${on ? 'color:' + s.col : ''}">${s.name}</div>
+      <div class="sess-status" style="${on ? 'color:' + s.col : ''}">● ${on ? 'OPEN' : 'CLOSED'}</div>
+      <div class="sess-hours">${s.open}:00–${s.close}:00 UTC</div>
+    </div>`;
+  }).join('');
+}
+
+// ── CHARTS ────────────────────────────────────────────────
+function drawPriceChart(ohlc) {
+  const bars = [...ohlc].reverse();
+  const labels = bars.map(b => b.date.slice(5));
+  const closes = bars.map(b => b.close);
+  mkChart('priceChart', {
+    type: 'line',
+    data: { labels, datasets: [{ data: closes, borderColor: 'var(--g)', borderWidth: 1.5, pointRadius: 0, fill: { target: 'origin', above: 'rgba(0,201,122,0.05)' }, tension: 0.2 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { ...TK, maxTicksLimit: 8, callback: (_, i) => i % 7 === 0 ? labels[i] : '' }, grid: { color: GR } },
+        y: { ticks: { ...TK, callback: v => v.toFixed(AP.dec) }, grid: { color: GR } }
+      }
+    }
+  });
+}
+
+function drawPathChart(all, days, dec) {
+  const labels = Array.from({ length: days + 1 }, (_, i) => i === 0 ? 'Now' : `H+${i}`);
+  const step = Math.max(1, Math.floor(all.length / 50));
+  const sample = all.filter((_, i) => i % step === 0).slice(0, 50);
+  const bP10 = [], bMed = [], bP90 = [];
+  for (let d = 0; d <= days; d++) {
+    const sl = all.map(p => p[d]);
+    bP10.push(pct(sl, 10)); bMed.push(pct(sl, 50)); bP90.push(pct(sl, 90));
+  }
+  const ds = sample.map(p => ({
+    data: p, borderColor: 'rgba(74,158,255,0.04)', borderWidth: 1, pointRadius: 0, fill: false, tension: 0.3
+  }));
+  ds.push({ data: bP90, borderColor: 'rgba(0,201,122,0.7)', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, fill: false });
+  ds.push({ data: bP10, borderColor: 'rgba(255,69,96,0.7)',  borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, fill: false });
+  ds.push({ data: bMed, borderColor: 'var(--a)',              borderWidth: 2,   pointRadius: 0, fill: false });
+  mkChart('pathChart', {
+    type: 'line', data: { labels, datasets: ds },
+    options: { animation: { duration: 450 }, responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { ticks: TK, grid: { color: GR } }, y: { ticks: { ...TK, callback: v => v.toFixed(dec) }, grid: { color: GR } } }
+    }
+  });
+}
+
+function drawDistChart(finals, p10, p90, dec) {
+  const mn = Math.min(...finals), mx = Math.max(...finals), bins = 32;
+  const bs = (mx - mn) / bins;
+  const hd = Array(bins).fill(0), hl = [];
+  for (let i = 0; i < bins; i++) hl.push((mn + i * bs).toFixed(dec));
+  finals.forEach(v => { const i = Math.min(Math.floor((v - mn) / bs), bins - 1); hd[i]++; });
+  const hc = hl.map(l => {
+    const v = parseFloat(l);
+    return v < p10 ? 'rgba(255,69,96,0.65)' : v > p90 ? 'rgba(0,201,122,0.55)' : 'rgba(74,158,255,0.28)';
+  });
+  mkChart('distChart', {
+    type: 'bar', data: { labels: hl, datasets: [{ data: hd, backgroundColor: hc, borderWidth: 0, borderRadius: 2 }] },
+    options: { animation: { duration: 500 }, responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { ...TK, maxTicksLimit: 6, callback: (_, i) => hl[i] }, grid: { color: GR } }, y: { ticks: TK, grid: { color: GR } } }
+    }
+  });
+}
+
+// ── DIAL ──────────────────────────────────────────────────
+function updateDial(bullP) {
+  const b = parseFloat(bullP);
+  const angle = (b - 50) * 1.8;
+  $('dial-needle').setAttribute('transform', `rotate(${angle},84,80)`);
+  const isLong = DIR === 'long' ? true : DIR === 'short' ? false : b >= 50;
+  $('dial-val').textContent = b.toFixed(0) + '%';
+  $('dial-val').setAttribute('fill', isLong ? 'var(--g)' : 'var(--r)');
+  $('dial-sub').textContent = isLong ? 'BULL PROB' : 'BEAR PROB';
+  const arc = $('dial-arc');
+  arc.setAttribute('opacity', '0.9');
+  if (isLong) {
+    arc.setAttribute('d', 'M 84 10 A 70 70 0 0 1 156 80');
+    arc.setAttribute('stroke', 'rgba(0,201,122,0.5)');
+  } else {
+    arc.setAttribute('d', 'M 12 80 A 70 70 0 0 1 84 10');
+    arc.setAttribute('stroke', 'rgba(255,69,96,0.5)');
+  }
+}
+
+// ── TRADE PLAN ────────────────────────────────────────────
+function setDir(mode) {
+  DIR = mode;
+  $('dir-auto').className  = 'db-btn' + (mode === 'auto'  ? ' da' : '');
+  $('dir-long').className  = 'db-btn' + (mode === 'long'  ? ' dl' : '');
+  $('dir-short').className = 'db-btn' + (mode === 'short' ? ' ds' : '');
+  if (SR) { updateDial(SR.bullP); renderTradePlan(); calcKelly(); }
+}
+
+function renderTradePlan() {
+  if (!SR) return;
+  const { CP: S0, p10, p90, bullP, pair } = SR;
+  const bull = parseFloat(bullP), bear = 100 - bull;
+  const isLong = DIR === 'long' ? true : DIR === 'short' ? false : bull >= 50;
+  let sl, tp, slPips, tpPips, winP;
+  if (isLong) {
+    sl = p10; tp = p90;
+    slPips = Math.max(1, Math.abs((S0 - p10) / pair.pip));
+    tpPips = Math.max(1, Math.abs((p90 - S0) / pair.pip));
+    winP = bull / 100;
+  } else {
+    sl = p90; tp = p10;
+    slPips = Math.max(1, Math.abs((p90 - S0) / pair.pip));
+    tpPips = Math.max(1, Math.abs((S0 - p10) / pair.pip));
+    winP = bear / 100;
+  }
+  const rr  = tpPips / slPips;
+  const ev  = winP * tpPips - (1 - winP) * slPips;
+  $('tp-dir').textContent = isLong ? '▲ LONG / BUY' : '▼ SHORT / SELL';
+  $('tp-dir').style.color = isLong ? 'var(--g)' : 'var(--r)';
+  $('tp-ent').textContent = S0.toFixed(pair.dec);
+  $('tp-sl').textContent  = `${sl.toFixed(pair.dec)}  (${slPips.toFixed(0)} pip)`;
+  $('tp-tp').textContent  = `${tp.toFixed(pair.dec)}  (${tpPips.toFixed(0)} pip)`;
+  $('tp-rr').textContent  = `1 : ${rr.toFixed(2)}`;
+  $('tp-rr').style.color  = rr >= 2 ? 'var(--g)' : rr >= 1.5 ? 'var(--a)' : 'var(--r)';
+  $('tp-wp').textContent  = (winP * 100).toFixed(1) + '%';
+  $('tp-wp').style.color  = winP >= 0.55 ? 'var(--g)' : winP >= 0.48 ? 'var(--a)' : 'var(--r)';
+  $('tp-ev').textContent  = (ev >= 0 ? '+' : '') + ev.toFixed(1) + ' pip EV';
+  $('tp-ev').style.color  = ev >= 0 ? 'var(--g)' : 'var(--r)';
+  const vrd = rr >= 2 && ev > 0 ? '✓ VALID — R:R MET' : rr >= 1.5 ? '⚡ MARGINAL' : '✗ POOR R:R — SKIP';
+  $('tp-vd').textContent  = vrd;
+  $('tp-vd').style.color  = rr >= 2 ? 'var(--g)' : rr >= 1.5 ? 'var(--a)' : 'var(--r)';
+}
+
+// ── KELLY HALF-FRACTION ───────────────────────────────────
+function calcKelly() {
+  if (!SR) return;
+  const bal = parseFloat($('rm-bal').value) || 10000;
+  const maxR = parseFloat($('sl-mr').value) / 100;
+  const bull = parseFloat(SR.bullP) / 100, bear = 1 - bull;
+  const isLong = DIR === 'long' ? true : DIR === 'short' ? false : bull >= 0.5;
+  let winP, slPips, tpPips;
+  if (isLong) {
+    winP = bull;
+    slPips = Math.max(5, Math.abs((SR.CP - SR.p10) / AP.pip));
+    tpPips = Math.max(1, Math.abs((SR.p90 - SR.CP) / AP.pip));
+  } else {
+    winP = bear;
+    slPips = Math.max(5, Math.abs((SR.p90 - SR.CP) / AP.pip));
+    tpPips = Math.max(1, Math.abs((SR.CP - SR.p10) / AP.pip));
+  }
+  const rr    = tpPips / slPips;
+  const kFull = Math.max(0, (winP * rr - (1 - winP)) / rr);
+  const kHalf = kFull / 2;
+  const rAmt  = bal * Math.min(kHalf, maxR);
+  const pipV  = AP.pip === 0.01 ? 6.4 : 10;
+  const lots  = (rAmt / (slPips * pipV)).toFixed(2);
+  $('k-full').textContent = (kFull * 100).toFixed(1) + '%';
+  $('k-half').textContent = (kHalf * 100).toFixed(1) + '%';
+  $('k-usd').textContent  = '$' + rAmt.toFixed(0);
+  $('k-lot').textContent  = lots + ' lot';
+  $('k-pips').textContent = slPips.toFixed(0) + 'p';
+  $('k-pv').textContent   = '$' + pipV.toFixed(2);
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function setChip(id, type, label) {
+  const el = $(id); if (!el) return;
+  el.className = 'dschip' + (type ? ' ' + type : '');
+  el.textContent = label;
+}
+function setDC(id, v) {
+  const el = $(id); if (!el) return;
+  el.textContent = fmtPct(v);
+  el.style.color = v > 0.0005 ? 'var(--g)' : v < -0.0005 ? 'var(--r)' : 'var(--mute)';
+}
+function setPrice(p) {
+  CP = p;
+  $('ph-price').textContent = p.toFixed(AP.dec);
+  $('ph-sub').textContent   = 'Price loaded';
+  $('ph-sub').style.color   = 'var(--g)';
+  $('tn-price').textContent = p.toFixed(AP.dec);
+  $('manual').value = p.toFixed(AP.dec);
+}
+function toggleLW() { $('lam-warn').style.display = parseInt($('sl-lam').value) > 0 ? 'block' : 'none'; }
+function switchTab(tab) {
+  document.querySelectorAll('.ct').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.cpage').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+}
+function updateMomDisplay() {
+  const m = parseInt($('sl-mom').value);
+  const mu = (m * 0.0025 * 100).toFixed(2);
+  $('mom-display').textContent = m === 0
+    ? 'Flat — no session bias · μ = 0'
+    : m > 0 ? `Bullish · μ +${mu}% · price above open, trending up`
+            : `Bearish · μ ${mu}% · price below open, trending down`;
+  $('mom-display').style.color = m > 0 ? 'var(--g)' : m < 0 ? 'var(--r)' : 'var(--mute)';
+}
+function buildRateInputs() {
+  $('rate-inputs').innerHTML = ['USD','EUR','GBP','JPY','AUD','CAD','NZD','CHF'].map(c => `
+    <div>
+      <div class="flbl">${c}</div>
+      <div class="frow">
+        <input class="finp" id="rate-${c}" type="number" value="${CB_RATES[c]}" step="0.05"
+          oninput="renderSignals()">
+        <div class="fsuf">%</div>
+      </div>
+    </div>`).join('');
+}
+function updateSessions() {
+  const h = new Date().getUTCHours();
+  $('sess-pills').innerHTML = SESSIONS.map(s => {
+    const on = s.open < s.close ? (h >= s.open && h < s.close) : !(h >= s.close && h < s.open);
+    return `<div class="spill${on ? ' on' : ''}" style="${on ? 'color:' + s.col + ';border-color:' + s.col + ';' : ''}">${s.name.split(' ')[0].toUpperCase()}</div>`;
+  }).join('');
+}
+
+// ── PAIR PILLS ────────────────────────────────────────────
+function buildPills() {
+  ['major', 'minor'].forEach(type => {
+    const wrap = $('pw-' + (type === 'major' ? 'maj' : 'min'));
+    PAIRS[type].forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'pill' + (type === 'minor' ? ' mp' : '') + (p === AP ? ' active' : '');
+      el.textContent = p.sym;
+      el.dataset.sym = p.sym;
+      el.onclick = () => selectPair(p);
+      wrap.appendChild(el);
+    });
+  });
+}
+function selectPair(pair) {
+  AP = pair; CP = null; SR = null; REG = null; OHLC = []; MOHLC = {};
+  document.querySelectorAll('.pill').forEach(el => {
+    el.classList.toggle('active', el.dataset.sym === pair.sym);
+  });
+  $('ph-sym').textContent   = pair.sym;
+  $('ph-price').textContent = '—.——';
+  $('ph-sub').textContent   = 'Fetch data for this pair';
+  $('ph-sub').style.color   = 'var(--mute)';
+  $('manual').value         = DEFAULTS[pair.sym] || '';
+  $('tn-pair').textContent  = pair.sym;
+  $('tn-price').textContent = '—';
+  $('tn-regime').textContent = '—'; $('tn-hurst').textContent = '—';
+  $('tn-adx').textContent   = '—'; $('tn-mu').textContent = '—';
+  $('tn-gates').textContent = '—/5';
+  $('run-btn').disabled = true;
+  ['ds-price','ds-ohlc','ds-mom','ds-cot'].forEach(id => setChip(id, '', id.replace('ds-','').toUpperCase() + ' —'));
+  setProgress(0, 'Pair selected → Enter API key → Fetch All Data → Run Model');
+  [1,2,3,4,5].forEach(n => setGate(n, 'pend', ['Hurst H > 0.55 AND ADX > 22','≥ 2/3 signals must agree','Persistence < 0.97','Active session + no events <4h','Account < 5% below peak'][n-1]));
+  $('verdict').textContent = '— FETCH DATA · RUN MODEL —';
+  $('verdict').style.cssText = '';
+  renderPreSession(); renderSignals();
+  toast(pair.sym + ' selected');
+}
+
+// ── INIT ──────────────────────────────────────────────────
+buildPills();
+buildRateInputs();
+setDir('auto');
+updateSessions();
+setInterval(updateSessions, 30000);
+renderPreSession();
+renderSignals();
+updateMomDisplay();
+$('ph-sym').textContent   = AP.sym;
+$('tn-pair').textContent  = AP.sym;
+$('manual').value         = DEFAULTS[AP.sym] || '';
+setProgress(0, 'Welcome · Enter Twelve Data API key → Fetch All Data → Run Full Model');
+toast('Institutional FX engine ready · Enter API key to begin', 'ok');
+</script>
+</body>
+</html>
